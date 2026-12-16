@@ -11,7 +11,7 @@ const usage = [
   '  sparemouse mcp --name "QA"       Name this agent for the workspace board',
   '  sparemouse mcp --desktop         Use a local Linux desktop image (requires Docker)',
   '  sparemouse watch                 List private viewer links for running agents',
-  '  sparemouse board                 Monitor multiple MCP browsers together',
+  '  sparemouse board                 Monitor multiple MCP workspaces together',
   '  sparemouse collect URL [URL...]  Write a source sheet to stdout as CSV',
   '  sparemouse doctor                Check browser launch and offline interaction',
   '',

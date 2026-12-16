@@ -88,7 +88,7 @@ function update(card, session) {
     : mode === 'error' ? 'Open the workspace for details' : label;
   text(card.root.querySelector('.activity'), activity);
   const message = mode === 'human' ? 'Preview hidden during manual control'
-    : visible ? 'Waiting for a page' : 'Preview unavailable';
+    : visible ? 'Waiting for a preview' : 'Preview unavailable';
   preview(card, visible && site && typeof session.image === 'string' ? session.image : '', message);
   card.link = viewerLink(link);
   card.open.removeAttribute('aria-disabled');
