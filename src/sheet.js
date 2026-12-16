@@ -56,6 +56,9 @@ function cell(value) {
 
 export function csv(rows) {
   const headers = Object.keys(rows[0] ?? {});
-  const lines = [headers, ...rows.map(row => headers.map(key => row[key]))];
+  return tableCsv([headers, ...rows.map(row => headers.map(key => row[key]))]);
+}
+
+export function tableCsv(lines) {
   return '\uFEFF' + lines.map(line => line.map(cell).join(',')).join('\r\n') + '\r\n';
 }

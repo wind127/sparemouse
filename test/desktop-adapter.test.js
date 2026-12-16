@@ -116,16 +116,59 @@ test('the operator file and unsupported actions are inaccessible via either inpu
   const desk = await createDesktop();
   t.after(desk.close);
   for (const action of [
-    { type: 'notes' }, { type: 'observe' }, { type: 'frame' }, { type: 'goto' }, { type: 'fill' },
+    { type: 'notes' }, { type: 'sheet' }, { type: 'observe' }, { type: 'frame' }, { type: 'goto' }, { type: 'fill' },
     { type: 'click', ref: 'e4' }, { type: 'click', ref: 'e1', command: 'notes' },
     { type: 'move', x: 1.5, y: 0 }, { type: 'point', x: 960, y: 1 }, { type: 'scroll', deltaY: 4097 },
-    { type: 'press', key: 'Alt+F4' }, { type: 'type', text: 'x'.repeat(16385) },
+    { type: 'press', key: 'Alt+F4' }, { type: 'type', text: 'x'.repeat(16385) }, { type: 'type', text: '\0' },
   ]) {
     await assert.rejects(desk.act(action), /Unsupported/);
     await assert.rejects(desk.input(action), /Unsupported/);
   }
   assert.deepEqual(fake.actions, [{ type: 'observe' }]);
   await assert.rejects(desk.notes(), /1 MiB/);
+});
+
+test('sheet reads only the operator workbook and bounds both shape and UTF-8 JSON size', async t => {
+  let rows;
+  const fake = fakeDocker(t, { respond(action, send) {
+    if (action.type !== 'sheet') return false;
+    send({ result: rows });
+    return true;
+  } });
+  const desk = await createDesktop();
+  t.after(desk.close);
+  for (rows of [[], [['金额', 'Memo'], ['0012', 'two\nlines'], ['=text'], []]]) {
+    assert.deepEqual(await desk.sheet(), rows);
+    assert.deepEqual(fake.actions.at(-1), { type: 'sheet' });
+  }
+  rows = [['x'.repeat(1024 * 1024 - 6)]];
+  assert.deepEqual(await desk.sheet(), rows);
+  for (rows of [
+    null, ['not a row'], [[1]], [[null]], [[{}]], [['\ud800']],
+    Array(10001).fill([]), [Array(257).fill('')], Array(391).fill(Array(256).fill('')),
+    [['文'.repeat(350000)]],
+  ]) await assert.rejects(desk.sheet(), /Invalid desktop sheet/);
+});
+
+test('sheet export gets up to ten seconds to return', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let reply;
+  fakeDocker(t, { respond(action, send) {
+    if (action.type !== 'sheet') return false;
+    reply = send;
+    return true;
+  } });
+  const desk = await createDesktop();
+  t.after(desk.close);
+  const first = desk.sheet();
+  await setImmediate();
+  t.mock.timers.tick(9000);
+  reply({ result: [['OK']] });
+  assert.deepEqual(await first, [['OK']]);
+  const expired = desk.sheet();
+  await setImmediate();
+  t.mock.timers.tick(10001);
+  await assert.rejects(expired, /timed out/);
 });
 
 test('abort waits for dispatched input to finish and skips undelivered work', async t => {
@@ -145,11 +188,12 @@ test('abort waits for dispatched input to finish and skips undelivered work', as
   const next = desk.act({ type: 'press', key: 'Enter' }, controller.signal);
   controller.abort();
   let finished = false;
-  const rejected = Promise.all([assert.rejects(first, /abort/i), assert.rejects(next, /abort/i)]).then(() => { finished = true; });
+  const rejected = assert.rejects(first, /abort/i).then(() => { finished = true; });
+  const skipped = assert.rejects(next, /abort/i);
   await setImmediate();
   assert.equal(finished, false);
   reply({ result: null });
-  await rejected;
+  await Promise.all([rejected, skipped]);
   await desk.observe();
   assert.deepEqual(fake.actions.map(a => a.type), ['observe', 'type', 'observe']);
 });
@@ -213,6 +257,30 @@ test('a lost worker fails the active call and cleans up only its own verified co
   assert.ok(lookup.includes('label=' + run[run.indexOf('--label') + 1]));
   assert.ok(lookup.includes('name=^/' + run[run.indexOf('--name') + 1] + '$'));
   assert.deepEqual(removal, ['--host', endpoint, 'container', 'rm', '-f', owned]);
+});
+
+test('worker errors stay local to one request, but a mismatched response closes the channel', async t => {
+  fakeDocker(t, { respond(action, send) {
+    if (action.type === 'notes') send({ error: 'No saved file.\nUnexpected details' });
+    else if (action.type === 'point') send({ id: 0, result: null });
+    else return false;
+    return true;
+  } });
+  const desk = await createDesktop();
+  t.after(desk.close);
+  await assert.rejects(desk.notes(), { message: 'No saved file.' });
+  assert.equal((await desk.observe()).title, app.title);
+  await assert.rejects(desk.input({ type: 'point', x: 0, y: 0 }), /Invalid desktop worker response/);
+  await assert.rejects(desk.observe(), /closed/);
+});
+
+test('ambiguous container discovery never triggers removal', async t => {
+  const fake = fakeDocker(t, { owned: 'a'.repeat(64) + '\n' + 'b'.repeat(64) });
+  const desk = await createDesktop();
+  fake.worker.exit(137);
+  await desk.close();
+  assert.equal(fake.commands.length, 3);
+  assert.equal(fake.commands.at(-1)[3], 'ls');
 });
 
 test('a timed-out action closes the channel instead of releasing it for another action', async t => {

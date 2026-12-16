@@ -191,13 +191,14 @@ export class Session extends EventEmitter {
     return this.#exclusive(signal => this.#browser.input(action, signal));
   }
 
-  async savedNotes(epoch, client) {
+  async savedFile(kind, epoch, client) {
     const allowed = () => this.desktop && !this.#closed && this.mode === 'human' &&
       epoch === this.epoch && this.#owner === client;
-    requireState(allowed(), 'Take control of the Linux desktop to export saved notes.');
-    const text = await this.#exclusive(() => this.#browser.notes());
+    requireState(allowed(), 'Take control of the Linux desktop to export saved files.');
+    requireState(kind === 'notes' || kind === 'sheet', 'Unknown export.');
+    const file = await this.#exclusive(() => kind === 'notes' ? this.#browser.notes() : this.#browser.sheet());
     requireState(allowed(), 'Control changed before export finished.');
-    return text;
+    return file;
   }
 
   // First-party recipes only. Finish the current atomic step, then stop at the gate.

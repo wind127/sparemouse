@@ -110,7 +110,7 @@ function render(next) {
   const hand = mode === 'human';
   $('badge').dataset.mode = connected ? mode : 'error';
   $('mode').textContent = !connected ? 'Disconnected' : loading ? 'Starting' : hand && !writer ? 'In use' : titles[mode];
-  $('hint').textContent = desktop ? 'Your agent has a private Linux desktop. Save and export your notes before closing it.'
+  $('hint').textContent = desktop ? 'Your agent has a private Linux desktop. Save and export your work before closing it.'
     : mcp ? 'Your agent has its own browser. Step in whenever you need to.'
     : demo ? 'Keep typing on the left while a script builds a shortlist on the right.'
     : 'Keep writing while the browser turns your links into a source sheet.';
@@ -141,7 +141,7 @@ function render(next) {
   } else if (mode === 'switching') detail = 'Finishing the current action…';
   else if (mode === 'error') detail = state.error;
   else if (mode === 'paused') detail = reason ? 'Agent request · ' + reason : 'Automation paused. Your workspace stays open.';
-  else if (hand) detail = writer ? (desktop ? 'Save in Notes before downloading. Other files stay in the container.'
+  else if (hand) detail = writer ? (desktop ? 'Save in the active app first. Downloads use the last saved notes or first sheet.'
     : 'Click inside the browser to type. Esc returns to the controls.')
     : 'Another viewer has control. Pause to reclaim it.';
   if (!connected) detail = 'Reconnecting to the local browser…';
@@ -264,13 +264,17 @@ for (const app of document.querySelectorAll('button[data-ref]')) {
   };
 }
 $('native-save').onclick = () => input({ type: 'press', key: 'ControlOrMeta+S' });
-$('export-notes').onclick = async () => {
+async function exportFile(command) {
   const generation = inputGeneration;
   await inputQueue;
   if (generation !== inputGeneration || !state?.writer) return;
-  const result = await submit({ command: 'notes' });
-  if (generation === inputGeneration && typeof result?.text === 'string') download(result.text, 'text/plain', 'Notes.txt');
-};
+  const result = await submit({ command });
+  if (generation !== inputGeneration) return;
+  if (typeof result?.text === 'string') download(result.text, 'text/plain', 'Notes.txt');
+  if (typeof result?.csv === 'string') download(result.csv, 'text/csv', 'Sheet.csv');
+}
+$('export-notes').onclick = () => exportFile('notes');
+$('export-sheet').onclick = () => exportFile('sheet');
 $('connect').onclick = () => $('agent-modal').showModal();
 $('links').onclick = () => {
   $('pages').value = state.urls.join('\n');

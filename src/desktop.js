@@ -15,7 +15,8 @@ const inputs = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('point'), x, y }),
   z.strictObject({ type: z.literal('move'), x, y }),
   z.strictObject({ type: z.literal('scroll'), x: x.default(480), y: y.default(320), deltaY: z.int().min(-4096).max(4096) }),
-  z.strictObject({ type: z.literal('type'), text: z.string().refine(s => s.length <= 32768 && s.isWellFormed() && [...s].length <= 16384) }),
+  z.strictObject({ type: z.literal('type'), text: z.string().refine(s =>
+    s.length <= 32768 && !s.includes('\0') && s.isWellFormed() && [...s].length <= 16384) }),
   z.strictObject({ type: z.literal('press'), key: z.enum([...KEYS, 'ControlOrMeta+S', 'Alt+Tab']) }),
 ]);
 
@@ -65,6 +66,17 @@ function exitError(stderr) {
   return new Error('Linux desktop worker exited unexpectedly. Check Docker and the local ' + IMAGE + ' image.');
 }
 
+function validSheet(rows) {
+  if (!Array.isArray(rows) || rows.length > 10_000) return false;
+  let cells = 0;
+  for (const row of rows) {
+    if (!Array.isArray(row) || row.length > 256) return false;
+    cells += row.length;
+    if (cells > 100_000 || row.some(cell => typeof cell !== 'string' || !cell.isWellFormed())) return false;
+  }
+  return Buffer.byteLength(JSON.stringify(rows)) <= MIB;
+}
+
 export async function createDesktop({ onFrame, onPointer, onLocation, onCrash } = {}) {
   const host = await localHost();
   const id = randomUUID();
@@ -99,7 +111,10 @@ export async function createDesktop({ onFrame, onPointer, onLocation, onCrash } 
           '--filter', 'name=^/' + name + '$'], host);
         if (/^[a-f0-9]{64}$/.test(owned)) await command(['container', 'rm', '-f', owned], host);
       }
-    }).finally(() => active?.reject(error ?? new Error('Desktop closed.')));
+    }).finally(() => {
+      active?.reject(error ?? new Error('Desktop closed.'));
+      active = undefined;
+    });
     if (ready && error) onCrash?.(error);
     return closing;
   }
@@ -144,14 +159,18 @@ export async function createDesktop({ onFrame, onPointer, onLocation, onCrash } 
   async function request(action, signal, timeout = 5000) {
     if (closing) throw new Error('Desktop closed.');
     if (queued >= 3) throw new Error('Desktop busy. Try again after the current operation.');
+    const deadline = performance.now() + timeout;
     queued++;
     const work = tail.then(async () => {
       if (closing) throw startupError ?? new Error('Desktop closed.');
       signal?.throwIfAborted();
+      const remaining = deadline - performance.now();
+      if (remaining <= 0) throw new Error('Desktop request timed out before dispatch.');
+      if ('x' in action) onPointer?.({ x: action.x, y: action.y, click: action.type === 'point' });
       const id = ++seq;
       const job = Promise.withResolvers();
       active = { id, reject: job.reject, resolve: job.resolve };
-      const timer = setTimeout(() => fail(new Error('Desktop worker timed out. Start a new workspace.')), timeout);
+      const timer = setTimeout(() => fail(new Error('Desktop worker timed out. Start a new workspace.')), remaining);
       try {
         proc.stdin.write(JSON.stringify({ id, action }) + '\n');
         const result = await job.promise;
@@ -173,7 +192,7 @@ export async function createDesktop({ onFrame, onPointer, onLocation, onCrash } 
 
   async function screenshot(signal) {
     const frame = await request({ type: 'frame' }, signal);
-    if (typeof frame !== 'string' || frame.length > 2 * MIB || !frame.startsWith('/9j/')) {
+    if (typeof frame !== 'string' || frame.length > 2 * MIB || frame.length % 4 || !frame.startsWith('/9j/')) {
       throw new Error('Invalid desktop frame.');
     }
     const image = Buffer.from(frame, 'base64');
@@ -186,7 +205,6 @@ export async function createDesktop({ onFrame, onPointer, onLocation, onCrash } 
     const parsed = inputs.safeParse(action);
     if (!parsed.success) throw new Error('Unsupported desktop input or invalid arguments.');
     const data = parsed.data;
-    if ('x' in data) onPointer?.({ x: data.x, y: data.y, click: data.type === 'point' });
     await request(data, signal, data.type === 'click' ? 10000 : 5000);
   }
 
@@ -198,8 +216,15 @@ export async function createDesktop({ onFrame, onPointer, onLocation, onCrash } 
     return value;
   }
 
+  async function sheet() {
+    const rows = await request({ type: 'sheet' }, undefined, 10_000);
+    if (!validSheet(rows)) throw new Error('Invalid desktop sheet. Expected rows of strings up to 1 MiB.');
+    return rows;
+  }
+
   try {
     await observe();
+    if (startupError) throw startupError;
     ready = true;
     onLocation?.(LOCATION);
     if (onFrame) {
@@ -219,5 +244,5 @@ export async function createDesktop({ onFrame, onPointer, onLocation, onCrash } 
     await close().catch(() => {});
     throw error;
   }
-  return { name: 'Linux desktop', act: input, input, observe, screenshot, notes, close: () => close() };
+  return { name: 'Linux desktop', act: input, input, observe, screenshot, notes, sheet, close: () => close() };
 }

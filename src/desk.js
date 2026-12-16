@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { createBrowser } from './browser.js';
 import { Session } from './session.js';
-import { collect, csv, sources } from './sheet.js';
+import { collect, csv, sources, tableCsv } from './sheet.js';
 import { fixtures, runDemo } from '../demo/index.js';
 
 const demoHome = 'https://demo.test/';
@@ -93,7 +93,8 @@ export class Desk extends EventEmitter {
     switch (body.command) {
       case 'control': return session.control(body, client);
       case 'input': return session.input(body, client);
-      case 'notes': return { text: await session.savedNotes(body.epoch, client) };
+      case 'notes': return { text: await session.savedFile('notes', body.epoch, client) };
+      case 'sheet': return { csv: tableCsv(await session.savedFile('sheet', body.epoch, client)) };
       case 'csv': {
         if (session.mode !== 'done' || !session.rows.length) throw new Error('No completed sheet yet.');
         return { csv: csv(session.rows) };

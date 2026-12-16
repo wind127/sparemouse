@@ -147,10 +147,12 @@ test('saved notes require the current desktop owner throughout export', async ()
   const started = Promise.withResolvers();
   const browser = { notes: () => { started.resolve(); return pending.promise; } };
   const session = new Session({ browser, desktop: true, kind: 'mcp', origins: [] });
-  await assert.rejects(session.savedNotes(0, 'one'), /Take control/);
+  await assert.rejects(session.savedFile('notes', 0, 'one'), /Take control/);
   await session.control({ epoch: session.epoch, target: 'human' }, 'one');
-  await assert.rejects(session.savedNotes(session.epoch, 'two'), /Take control/);
-  const read = session.savedNotes(session.epoch, 'one');
+  await assert.rejects(session.savedFile('notes', session.epoch, 'two'), /Take control/);
+  await assert.rejects(session.savedFile('sheet', session.epoch, 'two'), /Take control/);
+  await assert.rejects(session.savedFile('anything', session.epoch, 'one'), /Unknown/);
+  const read = session.savedFile('notes', session.epoch, 'one');
   await started.promise;
   const pause = session.control({ epoch: session.epoch, target: 'paused' }, 'two');
   pending.resolve('private');
@@ -158,5 +160,5 @@ test('saved notes require the current desktop owner throughout export', async ()
   await pause;
   assert.equal(session.mode, 'paused');
   await session.control({ epoch: session.epoch, target: 'human' }, 'two');
-  assert.equal(await session.savedNotes(session.epoch, 'two'), 'private');
+  assert.equal(await session.savedFile('notes', session.epoch, 'two'), 'private');
 });
