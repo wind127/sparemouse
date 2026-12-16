@@ -34,4 +34,5 @@ jobs:
       - run: npm run doctor
       - run: npm test
       - run: npm run eval -- --runs 1 --pace 0.15
+      - run: node scripts/evaluate-team.js --runs 1
       - run: npm pack --dry-run
