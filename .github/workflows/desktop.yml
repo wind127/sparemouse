@@ -5,14 +5,20 @@ on:
       - 'desktop/**'
       - 'src/**'
       - 'bin/**'
-      - 'test/desktop*'
+      - 'test/*.integration.js'
+      - 'web/**'
+      - 'scripts/viewer.js'
+      - '.github/workflows/desktop.yml'
       - 'package*.json'
   pull_request:
     paths:
       - 'desktop/**'
       - 'src/**'
       - 'bin/**'
-      - 'test/desktop*'
+      - 'test/*.integration.js'
+      - 'web/**'
+      - 'scripts/viewer.js'
+      - '.github/workflows/desktop.yml'
       - 'package*.json'
   workflow_dispatch:
 
@@ -34,7 +40,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: docker build -t sparemouse-desktop:0.2.0 ./desktop
       - run: npm run browser:install
-      - run: node --test --test-concurrency=1 test/desktop.integration.js test/desktop-viewer.integration.js
+      - run: node --test --test-concurrency=1 test/desktop.integration.js test/desktop-viewer.integration.js test/mixed.integration.js
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
