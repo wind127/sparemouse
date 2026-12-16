@@ -38,6 +38,10 @@ jobs:
         if: always()
         with:
           name: desktop-check
-          path: .work/*.jpg
+          path: |
+            .work/notes.jpg
+            .work/sheet.jpg
+            .work/desktop-failure.jpg
+          include-hidden-files: true
           retention-days: 7
           if-no-files-found: warn
