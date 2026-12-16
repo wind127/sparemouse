@@ -109,30 +109,57 @@ test('active cancellation closes only the owned workspace and releases its slot'
 });
 
 test('parallel link browsers use separate cookies and preserve one failed source in the CSV', { timeout: 55_000 }, async t => {
+  const expected = {
+    '/a': undefined, '/b': undefined, '/a/ready': 'a=1', '/b/ready': 'b=1', '/': 'a=1', '/missing': 'b=1',
+  };
+  const ready = new Map();
   const seen = [];
   const site = createServer((req, res) => {
-    if (req.url === '/favicon.ico') return res.writeHead(204).end();
-    seen.push({ path: req.url, cookie: req.headers.cookie });
+    const path = req.url;
+    if (path === '/favicon.ico') return res.writeHead(204).end();
+    if (!Object.hasOwn(expected, path)) {
+      seen.push('unexpected path');
+      return res.writeHead(404).end();
+    }
+    seen.push(req.headers.cookie === expected[path] ? path : 'wrong cookie on ' + path);
+    if (path === '/a' || path === '/b') {
+      return res.writeHead(302, { Location: path + '/ready', 'Set-Cookie': path.slice(1) + '=1; Path=/' }).end();
+    }
+    // Both browsers must send their own cookie before either makes its final request.
+    if (path.endsWith('/ready')) {
+      if (ready.has(path)) return res.writeHead(409).end();
+      ready.set(path, res);
+      if (ready.size === 2) {
+        ready.get('/a/ready').writeHead(302, { Location: '/' }).end();
+        ready.get('/b/ready').writeHead(302, { Location: '/missing' }).end();
+      }
+      return;
+    }
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    if (req.url === '/missing') return res.writeHead(404).end('<title>Missing</title>');
-    res.setHeader('Set-Cookie', 'first=1; Path=/');
+    if (path === '/missing') return res.writeHead(404).end('<title>Missing</title>');
     res.end('<title>Blue</title><h1>蓝色</h1><meta name="description" content="Indigo">');
   });
   site.listen(0, '127.0.0.1');
   await once(site, 'listening');
+  t.after(() => { site.close(); site.closeAllConnections(); });
   const source = 'http://127.0.0.1:' + site.address().port;
   const { team, close } = await startDesk({ kind: 'team', jobs: 2, pace: .1 });
-  t.after(async () => { await close(); site.close(); site.closeAllConnections(); });
-  await team.command({ action: 'add', kind: 'links', urls: [source + '/', source + '/missing'] });
+  t.after(close);
+  await team.command({ action: 'add', kind: 'links', urls: [source + '/a', source + '/b'] });
   const deadline = Date.now() + 40_000;
   while ((await team.view()).tasks.some(row => !row.endedAt) && Date.now() < deadline) await delay(75);
   const { tasks } = await team.view();
-  assert.deepEqual(tasks.map(row => row.state), ['done', 'failed']);
-  assert.equal(tasks[0].result, 'Blue\n蓝色\nIndigo');
-  assert.ok(seen.every(req => !req.cookie));
-  assert.equal(seen.length, 2);
+  // Distinguish an actual 404 from a browser failure without logging raw errors or private links.
+  const summary = tasks.map(({ state, rowCount, issue }) => [
+    state, rowCount, !issue || issue === 'Failed: HTTP 404' ? issue :
+      issue.match(/ERR_[A-Z0-9_]+|Could not start a headless browser|Workspace unavailable|timed out/)?.[0] ?? 'other error',
+  ]);
+  assert.deepEqual(summary, [['done', 1, ''], ['failed', 1, 'Failed: HTTP 404']]);
+  assert.ok(tasks[0].result === 'Blue\n蓝色\nIndigo', 'Unexpected metadata on the first page');
+  assert.deepEqual(seen.sort(), Object.keys(expected).sort());
   const { csv } = await team.command({ action: 'csv' });
-  assert.ok(csv.includes('"Blue","蓝色","Indigo","OK"'));
-  assert.ok(csv.includes('Failed: HTTP 404'));
-  assert.ok(csv.indexOf('Blue') < csv.indexOf('Failed: HTTP 404'));
+  const expectedCsv = '\uFEFF"Source","Final URL","Title","Heading","Description","Status"\r\n' +
+    `"${source}/a","${source}/","Blue","蓝色","Indigo","OK"\r\n` +
+    `"${source}/b","","","","","Failed: HTTP 404"\r\n`;
+  assert.ok(csv === expectedCsv, 'Unexpected CSV contents or source order');
 });

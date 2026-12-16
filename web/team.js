@@ -158,7 +158,7 @@ function showResult(task) {
   }
   text($('outcome'), '#' + position(task.id) + ' · ' + describe(task));
   text($('result-name'), title(task));
-  const issue = task.state === 'blocked' ? t('An earlier task did not finish successfully.', '上游任务未成功完成。') : task.issue;
+  const issue = task.state === 'blocked' ? t('An earlier task did not finish successfully.', '上游任务未成功完成。') : activity(task.issue);
   const table = $('shortlist');
   table.hidden = !task.shortlist;
   if (task.shortlist && table.dataset.id !== task.id) {
@@ -177,6 +177,7 @@ function showResult(task) {
   }
   text($('text'), task.shortlist ? '' : [task.result, issue].filter(Boolean).join('\n') || describe(task));
   $('save').hidden = !task.rowCount;
+  text($('save').querySelector('span'), task.kind === 'links' ? t('Save this row', '下载这一行') : t('Save CSV', '下载 CSV'));
   $('save').onclick = () => download(task.id);
   $('save-text').hidden = task.kind !== 'agent' || task.state !== 'done';
   $('save-text').onclick = () => saveFile(task.result, 'text/plain', 'sparemouse-task-' + position(task.id) + '.txt');
@@ -228,10 +229,22 @@ function render() {
       : t('Check that the selected worker is online, idle and in running mode.', '请检查被指派的工作区是否在线、空闲且未暂停。'));
   }
   const links = tasks.filter(item => item.kind === 'links');
-  $('save-links').hidden = !links.some(item => item.rowCount);
-  $('save-links').disabled = !links.every(finished);
+  const ready = links.length > 0 && links.every(finished);
+  const count = links.reduce((sum, item) => sum + item.rowCount, 0);
+  const failed = links.filter(item => item.state === 'failed').length;
+  const cancelled = links.filter(item => item.state === 'cancelled').length;
+  const collected = count - failed;
+  const summary = $('link-summary');
+  summary.hidden = !ready;
+  summary.dataset.failed = String(failed > 0);
+  text(summary, ready ? t(
+    collected + ' collected · ' + failed + ' failed · ' + cancelled + ' cancelled',
+    '成功 ' + collected + ' · 失败 ' + failed + ' · 已取消 ' + cancelled
+  ) : '');
+  text($('link-count'), ready && count ? t('(' + count + (count === 1 ? ' row)' : ' rows)'), '（' + count + ' 行）') : '');
+  $('save-links').hidden = !count;
   $('clear').hidden = empty || active.length + queued.length > 0;
-  $('queue-tools').hidden = $('save-links').hidden && $('clear').hidden;
+  $('queue-tools').hidden = summary.hidden && $('save-links').hidden && $('clear').hidden;
   if ($('connect').open) roster();
   updateButtons();
 }
@@ -339,7 +352,7 @@ async function send(body) {
     return data;
   } catch (error) {
     notice(error.name === 'TypeError' || error.name === 'TimeoutError'
-      ? t('Reply lost. Check the queue before trying again.', '没有收到响应，请先检查队列再重试。') : error.message);
+      ? t('Reply lost. Check the queue before trying again.', '没有收到响应，请先检查队列再重试。') : activity(error.message));
   } finally {
     await refresh();
     busy = false;
@@ -349,9 +362,11 @@ async function send(body) {
 }
 
 async function download(id) {
-  const result = await send({ action: 'csv', id });
+  const filename = id ? 'sparemouse-task-' + position(id) + '.csv' : 'sparemouse-links.csv';
+  const lastLinkId = id ? undefined : board.tasks.findLast(task => task.kind === 'links')?.id;
+  const result = await send({ action: 'csv', id, lastLinkId });
   if (!result) return;
-  saveFile(result.csv, 'text/csv', id ? 'sparemouse-task-' + position(id) + '.csv' : 'sparemouse-links.csv');
+  saveFile(result.csv, 'text/csv', filename);
 }
 
 function saveFile(contents, type, filename) {
@@ -398,7 +413,7 @@ for (const dialog of document.querySelectorAll('dialog')) dialog.onclose = () =>
   notice();
 };
 
-$('command').textContent = 'npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.tgz mcp --worker --name Scout';
+$('command').textContent = 'npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz mcp --worker --name Scout';
 language(render);
 updateButtons();
 if (/^[a-f0-9]{64}$/.test(token || '')) {

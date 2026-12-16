@@ -62,7 +62,7 @@ The ZIP also includes an optional Linux desktop build recipe in `desktop`. That 
 Compare the SHA-256 value with the checksum supplied by the publisher over a trusted channel. Run this command in the folder containing your downloaded ZIP, adjusting the version if needed.
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\sparemouse-0.3.0-windows-x64.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\sparemouse-0.3.1-windows-x64.zip
 ~~~
 
 ## Build from source

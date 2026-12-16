@@ -18,6 +18,20 @@ The first two assignments overlapped for 32 seconds from the later claim to the 
 
 To try it, [connect two workers](team.md#give-an-agent-a-task), queue the first two assignments independently and set the third to wait for Scout. Ask each client to inspect its page again before submitting the exact field text. The screenshot shows the end of the long note. The linked report contains the full value. This was one live exercise. The repeatable checks below use scripted clients.
 
+## Link exports in 0.3.1
+
+One macOS run of the 0.3.0 release tests saw only one of two expected requests. The same commit passed on rerun. We could not establish the cause. Investigating the missing request exposed a separate, reproducible problem. A browser that did not start could leave the URL out of the downloaded sheet.
+
+The [isolation test](../test/team.test.js) now sets a different cookie in each browser on the same local origin. Both browsers must present their own cookie before either follows its final redirect. One receives HTTP 200 and the other receives HTTP 404. The test checks all six requests, the two terminal states, the exact Chinese metadata and the complete CSV in input order. [All 20 trials](results/links-0.3.1.json) passed on Windows 11 x64 with Node 24.24.0 and the Chromium sandbox enabled. Each trial used a new Node process.
+
+The [operator test](../test/team-export.test.js) downloads one row and the full sheet after one successful visit, a missing browser executable and a cancellation. It verifies the English and Chinese counts, checks the 360-pixel layout and simulates a second operator changing the queue just before download. The [fault tests](../test/link-failure.test.js) use controlled errors to check startup, navigation, disconnection, cancellation and cleanup. They also check that a replacement batch of the same size cannot silently take the place of the displayed sheet.
+
+Run the checks from a checkout with dependencies and a supported browser installed.
+
+```sh
+node --test --test-concurrency=1 test/team.test.js test/team-export.test.js test/link-failure.test.js
+```
+
 ## Repeatable protocol checks
 
 [The harness](../scripts/evaluate-team.js) starts two CLI processes using the official MCP stdio client. Scout and Editor each get a headless browser. A local team server with two slots schedules three tasks. The clients follow a fixed script, so the test needs no model, login, API key or external website.

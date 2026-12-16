@@ -7,7 +7,7 @@ Use this when you have several pages to compare, or one agent should work from a
 On Windows, extract the [portable ZIP](windows.md) and double-click **Start Team.cmd**. With Node 22.13 or newer, run the following.
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.tgz team
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz team
 ```
 
 Open the private link in the terminal. Select **Try parallel demo**. Two separate Chromium processes open a local catalog. One compares design tools, the other compares developer tools. Try pausing one card. The other can finish independently. Open the paused browser, take over, edit a note and hand it back. The combined shortlist waits for both tasks and sorts all five rows by price. The unedited sample costs $45 per month.
@@ -18,7 +18,11 @@ These two tasks are scripts. Neither needs an API key. The queue also works with
 
 Choose **Collect links** and paste up to 20 public HTTP or HTTPS URLs, one per line. Each URL gets its own fresh browser, cookies and **one exact origin**. A redirect to a different origin can fail, as can a page whose content depends on external scripts. Use the [single workspace](launch.md) if you need one browser to visit several trusted origins.
 
-**Save link sheet** becomes available when all link tasks have ended. It exports collected rows in submission order, including page failures. Review the Status column. Cancelled tasks and browsers that never started have no rows. The CSV includes full source and final URLs. Avoid private links, access keys and signed URLs. For networks that require a local proxy, see [HTTPS settings](network.md).
+When all links have finished, check the counts for collected, failed and cancelled tasks. **Save link sheet** downloads one row per link in submission order, excluding cancellations. If every link was cancelled there is no file. To download just one result, select the task and choose **Save this row**.
+
+Since 0.3.1, even a browser that fails to start leaves a row. The **Status** column records `OK`, an HTTP failure such as `Failed: HTTP 404`, or a short description of the stage that failed. Select the task to see more detail. SpareMouse does not automatically rerun failed tasks. You can paste the affected URLs into a new batch.
+
+If another tab changes the list before you download, the queue asks you to review the updated counts. The CSV includes full source and final URLs. Avoid private links, access keys and signed URLs. For networks that require a local proxy, see [HTTPS settings](network.md). [See how we checked cookie isolation and exports](team-evaluation.md#link-exports-in-031).
 
 ## Give an agent a task
 
@@ -31,7 +35,7 @@ Choose **Collect links** and paste up to 20 public HTTP or HTTPS URLs, one per l
 ### Example server command
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.tgz mcp --worker --name Scout
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz mcp --worker --name Scout
 ```
 
 For a Windows portable installation, configure the client executable as the absolute path to `runtime\node.exe` and the first argument as the absolute path to `bin\sparemouse.js`. Add `mcp`, `--worker`, `--name` and `Scout` as separate arguments. See [MCP setup](mcp.md) for client examples.

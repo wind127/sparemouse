@@ -92,6 +92,8 @@ li[data-state=running] .number, li[data-state=done] .number, #list button[aria-p
 }
 li[data-state=failed] .number, li[data-state=blocked] .number { border-color: #ff956f; color: #ff956f; }
 #queue-tools { border-top: 1px solid var(--edge); padding-top: 14px; gap: 4px; }
+#link-summary { flex-basis: 100%; font-size: 13px; margin-bottom: 7px; font-variant-numeric: tabular-nums; }
+#link-summary[data-failed=true] { color: #ffb998; }
 #result { padding: clamp(20px, 3vw, 40px); }
 #result .top { margin-bottom: 12px; color: var(--mint); font-size: 14px; }
 #result h2, #text, #warning { overflow-wrap: anywhere; }

@@ -1,0 +1,117 @@
+{
+  "version": "0.3.1",
+  "date": "2026-12-16",
+  "platform": "Windows 11 x64",
+  "node": "v24.24.0",
+  "sandbox": true,
+  "command": [
+    "node",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=parallel link browsers",
+    "test/team.test.js"
+  ],
+  "fixture": "Two parallel browsers, two cookies, synchronized redirects, one HTTP 200 and one HTTP 404, exact ordered CSV",
+  "trials": [
+    {
+      "round": 1,
+      "passed": true,
+      "durationMs": 2478.0
+    },
+    {
+      "round": 2,
+      "passed": true,
+      "durationMs": 2661.0
+    },
+    {
+      "round": 3,
+      "passed": true,
+      "durationMs": 2721.0
+    },
+    {
+      "round": 4,
+      "passed": true,
+      "durationMs": 2173.0
+    },
+    {
+      "round": 5,
+      "passed": true,
+      "durationMs": 2318.0
+    },
+    {
+      "round": 6,
+      "passed": true,
+      "durationMs": 2603.0
+    },
+    {
+      "round": 7,
+      "passed": true,
+      "durationMs": 2148.0
+    },
+    {
+      "round": 8,
+      "passed": true,
+      "durationMs": 2870.0
+    },
+    {
+      "round": 9,
+      "passed": true,
+      "durationMs": 2566.0
+    },
+    {
+      "round": 10,
+      "passed": true,
+      "durationMs": 2234.0
+    },
+    {
+      "round": 11,
+      "passed": true,
+      "durationMs": 2430.0
+    },
+    {
+      "round": 12,
+      "passed": true,
+      "durationMs": 2179.0
+    },
+    {
+      "round": 13,
+      "passed": true,
+      "durationMs": 2161.0
+    },
+    {
+      "round": 14,
+      "passed": true,
+      "durationMs": 2838.0
+    },
+    {
+      "round": 15,
+      "passed": true,
+      "durationMs": 3018.0
+    },
+    {
+      "round": 16,
+      "passed": true,
+      "durationMs": 2534.0
+    },
+    {
+      "round": 17,
+      "passed": true,
+      "durationMs": 2881.0
+    },
+    {
+      "round": 18,
+      "passed": true,
+      "durationMs": 3346.0
+    },
+    {
+      "round": 19,
+      "passed": true,
+      "durationMs": 2960.0
+    },
+    {
+      "round": 20,
+      "passed": true,
+      "durationMs": 2426.0
+    }
+  ]
+}

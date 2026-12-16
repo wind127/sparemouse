@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import { collect, csv, sources } from './sheet.js';
+import { collect, csv, linkRow, sources } from './sheet.js';
 import { runDemo } from '../demo/index.js';
 import { listWorkers, contact } from './team-workers.js';
 
@@ -145,13 +145,18 @@ export class Team {
         await job.workspace.desk.session.control({ target: body.target, epoch: body.epoch }, client);
         break;
       case 'csv': {
-        if (body.id === undefined && [...this.#tasks.values()].some(entry => entry.kind === 'links' && !terminal.has(entry.state))) {
-          throw new Error('Wait for all link tasks to finish before exporting the sheet.');
+        let rows = item?.rows;
+        if (body.id === undefined) {
+          const links = [...this.#tasks.values()].filter(entry => entry.kind === 'links');
+          if (body.lastLinkId !== undefined && body.lastLinkId !== links.at(-1)?.id) {
+            throw new Error('The link list changed. Review it before exporting.');
+          }
+          if (links.some(entry => !terminal.has(entry.state))) {
+            throw new Error('Wait for all link tasks to finish before exporting the sheet.');
+          }
+          rows = links.flatMap(entry => entry.rows);
         }
         if (item && !terminal.has(item.state)) throw new Error('Wait for the task to finish.');
-        const rows = body.id === undefined
-          ? [...this.#tasks.values()].filter(entry => entry.kind === 'links' && terminal.has(entry.state)).flatMap(entry => entry.rows)
-          : item?.rows;
         if (!rows?.length) throw new Error('No rows available yet.');
         return { csv: csv(rows) };
       }
@@ -223,9 +228,22 @@ export class Team {
       else await this.#browser(job);
       this.#finish(item, job.cancel ? 'cancelled' : 'done', item.issue);
     } catch (error) {
-      const reason = String(error.message).split(/\r?\n/)[0].slice(0, 280);
-      if (job.cancel && !job.worker) this.#finish(item, 'cancelled');
-      else this.#finish(item, 'failed', reason);
+      if (job.cancel && !job.worker) {
+        item.rows = [];
+        return this.#finish(item, 'cancelled', item.issue);
+      }
+      // Keep diagnostics in the operator view. Only stable failure labels enter the sheet.
+      if (item.kind === 'links') {
+        const row = item.rows[0];
+        if (!row) {
+          const status = job.workspace ? 'Failed: Browser stopped before capture' : 'Failed: Browser did not start';
+          item.rows = [linkRow(item.url, status)];
+        } else if (row.Status !== 'OK' && !/^Failed: HTTP [45]\d\d$/.test(row.Status)) {
+          item.rows = [linkRow(item.url, 'Failed: Page could not be collected')];
+        }
+      }
+      const reason = String(error?.message || 'Task failed.').split(/\r?\n/)[0].slice(0, 280);
+      this.#finish(item, 'failed', reason);
     } finally {
       this.#active.delete(item.id);
       // Never hand a worker a second assignment using a pre-dispatch idle snapshot.
@@ -251,7 +269,12 @@ export class Team {
       summarize(item);
       job.committed = true;
     } finally {
-      await (job.closing ??= workspace.close());
+      try { await (job.closing ??= workspace.close()); }
+      catch {
+        // Cleanup must not replace a collection error or invalidate a saved result.
+        if (job.committed) item.issue = 'Result saved. Check that the browser closed.';
+        else if (job.cancel) item.issue = 'Cancelled. Check that the browser closed.';
+      }
     }
   }
 

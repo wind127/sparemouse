@@ -108,7 +108,8 @@
           <small data-zh="可以粘贴链接、指派 Agent，或直接试试演示。">Add links, assign an agent or try the demo.</small>
         </div>
         <div id="queue-tools" class="group" hidden>
-          <button id="save-links" hidden><svg aria-hidden="true"><use href="#download"/></svg><span data-zh="导出链接表">Save link sheet</span></button>
+          <small id="link-summary" aria-live="polite" hidden></small>
+          <button id="save-links" hidden aria-describedby="link-summary"><svg aria-hidden="true"><use href="#download"/></svg><span data-zh="导出链接表">Save link sheet</span><span id="link-count"></span></button>
           <button id="clear" class="icon" hidden data-zh="清空记录">Clear history</button>
         </div>
       </aside>

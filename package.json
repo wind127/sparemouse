@@ -1,6 +1,6 @@
 {
   "name": "sparemouse",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Give each AI agent a browser or Linux desktop. Queue parallel tasks, keep typing, watch live and take over.",
   "type": "module",
   "bin": {

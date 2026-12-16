@@ -4,20 +4,20 @@
 
 你在编辑器里写代码，AI 在自己的浏览器或 Linux 桌面里测网页、查资料、填表。它用自己的光标，你继续打字。看到需要修改的地方，点一下接管，改完再交还，AI 就能从原处继续。
 
-**[下载 Windows 便携版](https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0-windows-x64.zip)** · [用 Node 启动](#马上试用) · [试试并行](#两个浏览器一张清单) · [接入 AI](#接入-ai) · [评测数据](docs/evaluation.md) · [English](README.md)
+**[下载 Windows 便携版](https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1-windows-x64.zip)** · [用 Node 启动](#马上试用) · [试试并行](#两个浏览器一张清单) · [接入 AI](#接入-ai) · [评测数据](docs/evaluation.md) · [English](README.md)
 
 ![左侧编辑器持续输入代码，右侧独立浏览器用另一只光标筛选工具、填好三行用途并导出 CSV。](docs/assets/demo.zh-CN.gif)
 
-*实机加速录屏。左侧由测试程序模拟打字，右侧运行内置离线脚本。[观看中文 MP4](https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0-zh-CN.mp4) 或查看 [MCP 接管实测](docs/evaluation.md#a-separate-agent-walkthrough)。*
+*实机加速录屏。左侧由测试程序模拟打字，右侧运行内置离线脚本。[观看中文 MP4](https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1-zh-CN.mp4) 或查看 [MCP 接管实测](docs/evaluation.md#a-separate-agent-walkthrough)。*
 
 ## 马上试用
 
-**Windows x64** 用户可以直接解压[便携版](https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0-windows-x64.zip)，双击 **Start SpareMouse.cmd**。包内自带 Node.js，使用电脑上已有的 Edge、Chrome 或匹配版本的 Playwright Chromium。
+**Windows x64** 用户可以直接解压[便携版](https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1-windows-x64.zip)，双击 **Start SpareMouse.cmd**。包内自带 Node.js，使用电脑上已有的 Edge、Chrome 或匹配版本的 Playwright Chromium。
 
 **已安装 Node.js 22.13 或以上版本**，可以在终端运行下面的命令。
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.tgz
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz
 ```
 
 打开终端打印的私密链接，点 **开始演示**，然后在左侧编辑器里打字。右侧会打开本地示例目录，筛选月费低于 15 美元的设计工具，填入用途，再逐行核对。完成后就能下载 CSV。首次体验无需 Docker、账号或模型密钥。页面底部可以切换中英文。[查看中文上手指南](docs/quickstart.zh-CN.md)
@@ -27,14 +27,16 @@ npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse
 **0.3 新增团队队列。** Windows 用户可以直接双击 **Start Team.cmd**。也可以运行下面的命令，打开终端里的私密链接，点 **试试并行演示**。
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.tgz team
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz team
 ```
 
 ![两个浏览器同时筛选设计和开发工具，队列等两边完成后，把五行结果合并为一张表。](docs/assets/team.zh-CN.gif)
 
-*两个离线脚本的实机加速录屏。[观看中文 MP4](https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0-team-zh-CN.mp4)。*
+*两个离线脚本的实机加速录屏。[观看中文 MP4](https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1-team-zh-CN.mp4)。*
 
-暂停其中一个浏览器，另一个会继续。你可以接管、改一条备注，再交还。等两边都完成，就能下载合并后的 CSV。也可以粘贴自己的公开网址，让浏览器并行整理标题和摘要。并发上限可设为 1 到 4。
+暂停其中一个浏览器，另一个会继续。你可以接管、改一条备注，再交还。等两边都完成，就能下载合并后的 CSV。并发上限可设为 1 到 4。
+
+要对比资料，点 **整理链接**，一次粘贴最多 20 个公开网址。每个浏览器独立读取一页，最后[导出一张表](docs/quickstart.zh-CN.md#并行整理网页)。除了标题和摘要，你还能看到哪些链接失败了。即使浏览器没能启动，网址也会保留。主动取消的链接不占行。
 
 **已经在用多个 AI？** 给每个 Agent 启动一个 `mcp --worker` 进程。先让 Scout 查价，核对后点 **交给 Agent**，把选中的文字结果交给 Editor 填表。每个工作区保留自己的浏览器或 Linux 桌面。[中文配置步骤](docs/quickstart.zh-CN.md#6-让两个-agent-接力) · [交接评测](docs/team-evaluation.md)
 
@@ -57,7 +59,7 @@ npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse
 以 Codex 为例，先把 SpareMouse 注册为 MCP 服务。下面的命令默认只开放内置示例站点。
 
 ```sh
-codex mcp add sparemouse -- npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.tgz mcp --name Review
+codex mcp add sparemouse -- npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz mcp --name Review
 ```
 
 在新的会话中试试这句话。
@@ -67,7 +69,7 @@ codex mcp add sparemouse -- npx -y https://github.com/wind127/sparemouse/release
 在你自己的终端运行下面的命令，打开对应工作区的私密链接。
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.tgz watch
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz watch
 ```
 
 要测试真实网页，在注册服务的命令末尾加上 `--allow http://localhost:3000`，并替换成实际地址。每个来源需要单独指定，包含协议、主机和端口。指定真实来源后，内置示例站点会关闭。[查看 Codex、Claude Desktop 配置和工具说明](docs/mcp.md)

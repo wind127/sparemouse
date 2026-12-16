@@ -254,7 +254,7 @@ export class Session extends EventEmitter {
   }
 
   fail(error) {
-    if (this.#closed) return;
+    if (this.#closed || this.mode === 'error') return;
     this.error = message(error);
     this.#controller?.abort();
     this.#change('error');

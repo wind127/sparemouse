@@ -4,20 +4,20 @@
 
 Give your AI a browser or Linux desktop of its own. Keep typing in your editor while it tests a form, compares tools or fills a spreadsheet. Watch live, step in to fix a field and hand the same workspace back.
 
-**[Download for Windows](https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0-windows-x64.zip)** · [Run with Node](#try-it) · [Try parallel work](#two-browsers-one-shortlist) · [Connect an agent](#connect-an-agent) · [Test results](docs/evaluation.md) · [简体中文](README.zh-CN.md)
+**[Download for Windows](https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1-windows-x64.zip)** · [Run with Node](#try-it) · [Try parallel work](#two-browsers-one-shortlist) · [Connect an agent](#connect-an-agent) · [Test results](docs/evaluation.md) · [简体中文](README.zh-CN.md)
 
 ![Two pointers working at once. The left editor receives code as the right browser filters a catalog, completes three rows and offers a CSV.](docs/assets/demo.gif)
 
-*Recorded in the app with automated typing on the left and the accelerated offline recipe on the right. [Watch the MP4](https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.mp4) or [see a real MCP handoff](docs/evaluation.md#a-separate-agent-walkthrough).*
+*Recorded in the app with automated typing on the left and the accelerated offline recipe on the right. [Watch the MP4](https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.mp4) or [see a real MCP handoff](docs/evaluation.md#a-separate-agent-walkthrough).*
 
 ## Try it
 
-**Windows x64** · Extract the [portable ZIP](https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0-windows-x64.zip) and double-click **Start SpareMouse.cmd**. Node is included. [Windows instructions](docs/windows.md)
+**Windows x64** · Extract the [portable ZIP](https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1-windows-x64.zip) and double-click **Start SpareMouse.cmd**. Node is included. [Windows instructions](docs/windows.md)
 
 **With Node.js 22.13+** · Use a machine with Chrome, Edge or Playwright Chromium.
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.tgz
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz
 ```
 
 Open the private link printed in your terminal. Click **Start demo** and type in the left editor. A separate Chromium process filters the catalog, enters notes and verifies three rows. Take over mid-task or let it finish and download the CSV. The example runs locally without Docker, a login or a model key. [First-run checklist and troubleshooting](docs/launch.md)
@@ -27,14 +27,16 @@ Open the private link printed in your terminal. Click **Start demo** and type in
 **New in 0.3** · Double-click **Start Team.cmd** on Windows or run the command below. Open the private link and select **Try parallel demo**.
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.tgz team
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz team
 ```
 
 ![One browser adds design tools while another adds coding tools. The queue combines five verified rows into a single CSV.](docs/assets/team.gif)
 
-*Accelerated recording of two offline scripts. [Watch the MP4](https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0-team.mp4).*
+*Accelerated recording of two offline scripts. [Watch the MP4](https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1-team.mp4).*
 
-Pause one browser and watch the other finish. Take over, change a note, then hand it back. The queue combines the results when both are ready. Set a limit of 1–4 active tasks, or paste your own public URLs to collect page titles and descriptions in parallel.
+Pause one browser and watch the other finish. Take over, change a note, then hand it back. The queue combines the results when both are ready. Set a limit of 1–4 active tasks.
+
+Comparing sources? Paste up to 20 public URLs in **Collect links**. A fresh browser reads each page. [Save a single CSV](docs/team.md#collect-real-sources) with titles, descriptions and a row for every failed link, even if its browser never started. Cancelled links are left out.
 
 **Have two AI agents?** Start one `mcp --worker` process per agent. Ask Scout to find a price, review the result, then send just that text to Editor to fill a spreadsheet. You choose what crosses workspaces. [Set up a team](docs/team.md) · [10 handoffs, 40 stale results rejected](docs/team-evaluation.md)
 
@@ -57,7 +59,7 @@ The demo and link sheet are fixed recipes. **Your MCP client supplies the AI.** 
 For a first run with Codex, register the server against the offline sample site.
 
 ```sh
-codex mcp add sparemouse -- npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.tgz mcp --name Review
+codex mcp add sparemouse -- npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz mcp --name Review
 ```
 
 In a new session, try this prompt.
@@ -67,7 +69,7 @@ In a new session, try this prompt.
 To see the agent's workspace, run this in **your own terminal** and open the private link.
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.tgz watch
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz watch
 ```
 
 For a real site, append `--allow http://localhost:3000` to the **server command** and replace that example with your app's exact origin. Repeat `--allow` for required resource origins. The first explicit origin replaces the offline sample. [Codex, Claude Desktop and tool reference](docs/mcp.md)

@@ -17,13 +17,17 @@ export function sources(values) {
   return { urls, origins: [...new Set(urls.map(url => new URL(url).origin))] };
 }
 
+export function linkRow(source, status = '') {
+  return { Source: source, 'Final URL': '', Title: '', Heading: '', Description: '', Status: status };
+}
+
 export function collect(urls) {
   return async ({ act, record, progress, wait }) => {
     let failed = 0;
     let document;
     for (const [index, source] of urls.entries()) {
       progress('Reading ' + (index + 1) + ' of ' + urls.length + ' · ' + new URL(source).hostname);
-      const row = { Source: source, 'Final URL': '', Title: '', Heading: '', Description: '', Status: '' };
+      const row = linkRow(source);
       try {
         const navigation = await act({ type: 'goto', url: source });
         // A fragment change on the same page makes no request. Preserve the last

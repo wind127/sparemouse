@@ -15,6 +15,7 @@ export const evidence = [
   'docs/results/windows-memory-0.3.0.json', 'docs/results/mixed-0.3.0.json',
   'docs/results/edge-mcp-0.3.0.json', 'docs/results/edge-0.3.0.json',
   'docs/results/team-0.3.0.json', 'docs/results/codex-0.3.0.json', 'docs/results/desktop-0.3.0.json',
+  'docs/results/links-0.3.1.json',
 ];
 
 export function renderGuide(markdown, pkg) {
