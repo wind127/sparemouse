@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Workspaces · SpareMouse</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/board.css">
+  <script type="module" src="/board.js"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v1"/></symbol>
+    <symbol id="window" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M6 6.5h.01M9 6.5h.01"/></symbol>
+    <symbol id="launch" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+  </svg>
+  <main>
+    <nav>
+      <div class="brand"><img src="/mark.svg" width="36" height="36" alt="">SpareMouse</div>
+      <div class="privacy"><svg aria-hidden="true"><use href="#lock"/></svg>Private local view</div>
+    </nav>
+    <header>
+      <div>
+        <h1>Browser workspaces</h1>
+        <p id="hint" hidden>Open a workspace to pause the agent or take control.</p>
+      </div>
+      <div id="status" class="state" role="status"><i></i><span>Connecting</span></div>
+    </header>
+    <p id="feedback" role="alert" hidden></p>
+    <section id="sessions" aria-label="Connected workspaces"></section>
+    <section class="panel" id="empty-board" hidden>
+      <svg aria-hidden="true" viewBox="0 0 122 84">
+        <rect x="3" y="3" width="78" height="55" rx="8" stroke="#67e6c3"/>
+        <path d="M3 15h78M11 9h1m5 0h1" stroke="#67e6c3"/>
+        <rect x="41" y="26" width="78" height="55" rx="8" fill="#19223e" stroke="#ff8157"/>
+        <path d="M41 38h78M49 32h1m5 0h1" stroke="#ff8157"/>
+        <path d="m70 48 22 9-10 4-4 10Z" stroke="#ff8157" fill="#ff8157"/>
+      </svg>
+      <h2>No workspaces yet</h2>
+      <p>Set your MCP client to run <code>sparemouse mcp</code>, then start a new agent session.</p>
+    </section>
+  </main>
+  <template id="workspace">
+    <article class="panel workspace">
+      <div class="bar">
+        <svg class="screen-icon" aria-hidden="true"><use href="#window"/></svg>
+        <h2 class="workspace-name"></h2>
+        <div class="state"><i></i><span></span></div>
+      </div>
+      <div class="viewport">
+        <img class="preview" width="960" height="640" alt="Browser preview" draggable="false" hidden>
+        <div class="placeholder">
+          <svg aria-hidden="true"><use href="#window"/></svg>
+          <span></span>
+        </div>
+      </div>
+      <div class="workspace-tools">
+        <div class="progress">
+          <p class="activity"></p>
+          <div class="metadata"><bdi class="site"></bdi><span class="engine"></span></div>
+        </div>
+        <button type="button" class="primary open" title="Open in a new tab" disabled>Open<svg aria-hidden="true"><use href="#launch"/></svg></button>
+      </div>
+    </article>
+  </template>
+</body>
+</html>

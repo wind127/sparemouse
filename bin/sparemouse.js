@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+import pkg from '../package.json' with { type: 'json' };
+import { advertise, running } from '../src/discovery.js';
+import { origin as parseOrigin } from '../src/browser-policy.js';
+
+const usage = [
+  'SpareMouse ' + pkg.version + '   One computer. Two cursors.',
+  '',
+  '  sparemouse                       Open a local demo and link sheet viewer',
+  '  sparemouse mcp [--allow ORIGIN]  Serve one agent over stdio (repeat --allow)',
+  '  sparemouse mcp --name "QA"       Name this agent for the workspace board',
+  '  sparemouse watch                 List private viewer links for running agents',
+  '  sparemouse board                 Monitor multiple MCP browsers together',
+  '  sparemouse collect URL [URL...]  Write a source sheet to stdout as CSV',
+  '  sparemouse doctor                Check browser launch and offline interaction',
+  '',
+  'No browser window opens automatically. Follow the printed link when ready.',
+  'MCP defaults to the offline demo. Use exact origins such as https://example.org.',
+  'See https://github.com/wind127/sparemouse for the guide.'
+].join('\n');
+
+function permissions(args) {
+  const origins = new Set();
+  let name = '';
+  for (let i = 0; i < args.length; i += 2) {
+    if (args[i] === '--name') {
+      const value = args[i + 1]?.trim();
+      if (name || !value || !/^[\p{L}\p{N} _.-]{1,40}$/u.test(value)) {
+        throw new Error('Give the workspace one short name using letters, numbers, spaces, _ . or -');
+      }
+      name = value;
+      continue;
+    }
+    try {
+      if (args[i] !== '--allow') throw new Error();
+      origins.add(parseOrigin(args[i + 1]));
+    } catch {
+      throw new Error('Use --allow followed by an exact HTTP(S) origin, e.g. --allow https://example.org');
+    }
+  }
+  return { pages: [...origins], name };
+}
+
+async function main([command = 'demo', ...args]) {
+  if (['--version', '-v'].includes(command)) return console.log(pkg.version);
+  if (['--help', '-h', 'help'].includes(command)) return console.log(usage);
+  if (args.length && !['mcp', 'collect'].includes(command)) throw new Error(usage);
+  if (command === 'watch') {
+    const active = await running();
+    if (!active.length) console.log('No active MCP workspace. Connect your agent first.');
+    for (const { pid, url, name } of active) {
+      console.log('MCP process ' + pid + (name ? ' [' + name + ']' : '') + '   ' + url);
+    }
+    return;
+  }
+  if (!['demo', 'doctor', 'collect', 'mcp', 'board'].includes(command)) throw new Error(usage);
+  if (process.env.SPAREMOUSE_NO_SANDBOX === '1') console.error('Warning: Chromium sandbox explicitly disabled.');
+  if (command === 'collect') {
+    const { sources, collect, csv } = await import('../src/sheet.js');
+    const { urls, origins } = sources(args);
+    const { createBrowser } = await import('../src/browser.js');
+    const { Session } = await import('../src/session.js');
+    const session = new Session({ kind: 'links', origins, browser: await createBrowser({ origins }) });
+    try {
+      await session.run(collect(urls));
+      if (session.error) throw new Error(session.error);
+      process.stdout.write(csv(session.rows));
+      if (session.rows.some(row => row.Status !== 'OK')) process.exitCode = 2;
+    } finally {
+      await session.close();
+    }
+    return;
+  }
+  const { startDesk } = await import('../src/server.js');
+  const isMcp = command === 'mcp';
+  const options = isMcp ? { kind: 'mcp', ...permissions(args) } : { kind: command === 'board' ? 'board' : 'demo' };
+  const { url, desk, close } = await startDesk(options);
+  let dispose, stopping;
+  const stop = () => stopping ??= (async () => {
+    await dispose?.();
+    await close();
+  })();
+  const shutdown = () => { void stop().then(() => process.exit(0), () => process.exit(1)); };
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
+  try {
+    if (command === 'doctor') {
+      if (desk.url !== 'https://demo.test/' || !desk.frame?.length) throw new Error('Offline preview failed.');
+      console.log('SpareMouse ' + pkg.version + ' · Node ' + process.version + ' · ' + process.platform);
+      console.log('Ready · ' + desk.engine + ' · local demo and 960 × 640 preview loaded.');
+      await stop();
+    } else if (isMcp) {
+      const { serveMcp } = await import('../src/mcp.js');
+      dispose = await advertise(url, desk.session.id, options.name);
+      console.error('SpareMouse is ready. Run sparemouse watch in a terminal for your private link.');
+      await serveMcp(desk.session, stop);
+    } else if (command === 'board') {
+      console.log('\n  SpareMouse   Workspace board\n\n  Private link for all local agents\n  ' + url + '\n\n  Press Ctrl+C to close this board.\n');
+    } else {
+      console.log('\n  SpareMouse   ' + desk.engine + '\n\n  Open this private link\n  ' + url + '\n\n  Press Ctrl+C to close the disposable browser.\n');
+    }
+  } catch (error) {
+    await stop();
+    throw error;
+  }
+}
+
+main(process.argv.slice(2)).catch(error => {
+  console.error('SpareMouse: ' + error.message);
+  process.exitCode = 1;
+});

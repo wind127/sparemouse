@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kitpick · Tool directory</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>
+        <svg viewBox="0 0 44 44" aria-hidden="true">
+          <path fill="#3452ed" d="M5 4h12v15L29 4h14L29 21l14 19H28L17 24v16H5z"/>
+          <circle fill="#ff725b" cx="35" cy="21" r="5"/>
+        </svg>
+        Kitpick
+      </h1>
+      <div class="categories" role="group" aria-label="Tool category">
+        <button aria-pressed="true">All tools</button>
+        <button aria-pressed="false">Design</button>
+        <button aria-pressed="false">Code</button>
+      </div>
+      <button class="budget" aria-pressed="false">
+        <span class="toggle" aria-hidden="true"></span>Under $15
+      </button>
+      <div class="paging" role="group" aria-label="Pages">
+        <button aria-label="Previous page" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+        </button>
+        <span aria-live="polite"></span>
+        <button aria-label="Next page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="catalog" aria-label="Tool directory"></section>
+
+    <section class="shortlist" aria-labelledby="shortlist">
+      <div class="summary">
+        <h2 id="shortlist">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4.5Z"/></svg>
+          Shortlist <span id="count">0</span>
+        </h2>
+        <div class="total" aria-live="polite" hidden>Monthly total <strong></strong></div>
+      </div>
+      <div class="sheet">
+        <table>
+          <thead>
+            <tr><th>Tool</th><th>Monthly</th><th>Use case</th><th aria-label="Actions"></th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="empty">
+          <svg viewBox="0 0 128 78" aria-hidden="true">
+            <g stroke="#233465" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+              <path fill="#b9ebe5" d="m22 21 45-10 12 48-44 11Z"/>
+              <path fill="#ffe4da" d="m56 5 42 10-10 50-43-11Z"/>
+              <rect x="39" y="17" width="50" height="53" rx="5" fill="white"/>
+              <path d="M49 29h29m-29 9h20" stroke="#97a5c7"/>
+              <path d="M49 48v3m12-3v3m-9 6q3 4 7 0" fill="none"/>
+              <path d="M90 30v22m-11-11h22" stroke="white" stroke-width="9"/>
+              <path d="M90 30v22m-11-11h22" stroke="#3452ed" stroke-width="6"/>
+            </g>
+          </svg>
+          Pick a tool to start your shortlist.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <g id="smile" stroke="#182346" stroke-linecap="round" stroke-width="4" fill="none">
+        <path d="M-12-4v5m24-5v5m-15 5q3 5 7 0"/>
+      </g>
+      <path id="spark" d="M0-13Q1 0 11 0 1 1 0 13-1 1-11 0-1-1 0-13Z"/>
+      <symbol id="glyph" viewBox="0 0 150 120">
+        <g transform="rotate(-10 75 60)" stroke="#162859" stroke-linejoin="round" stroke-width="3.3">
+          <path d="M26 92Q50 36 67 22M116 91Q100 46 77 24" fill="none"/>
+          <path d="M73 14 37 75l19 19h34l19-19Z" fill="#5279ff"/>
+          <path d="M73 14v33" fill="none"/>
+          <circle cx="73" cy="47" r="5" fill="white"/>
+          <rect x="49" y="91" width="48" height="17" rx="5" fill="white"/>
+          <path fill="white" d="M17 82h14v14H17zm93 0h14v14h-14zM66 9h14v14H66z"/>
+          <use href="#smile" transform="translate(73 68)"/>
+        </g>
+      </symbol>
+      <symbol id="swatch" viewBox="0 0 150 120">
+        <g transform="rotate(9 75 60)" stroke="#542644" stroke-linejoin="round" stroke-width="3.2">
+          <path d="M74 26C79-4 118 5 107 32 139 22 144 62 116 62 146 80 115 111 95 90 97 120 55 119 55 91 34 113 5 81 32 65 3 64 12 20 42 35 31 7 67-3 74 26Z" fill="#ff7967"/>
+          <circle cx="74" cy="60" r="26" fill="#ffe995"/>
+          <use href="#smile" transform="translate(74 60)"/>
+        </g>
+      </symbol>
+      <symbol id="stacklet" viewBox="0 0 150 120">
+        <g stroke="#133f42" stroke-linejoin="round" stroke-width="3.3">
+          <path d="M20 78q-5-4 0-7l49-24q6-3 12 0l49 24q5 3 0 7l-49 26q-6 3-12 0Z" fill="#138975"/>
+          <path d="M20 60q-5-4 0-7l49-24q6-3 12 0l49 24q5 3 0 7L81 86q-6 3-12 0Z" fill="#fafffb"/>
+          <path d="M20 42q-5-4 0-7l49-24q6-3 12 0l49 24q5 3 0 7L81 68q-6 3-12 0Z" fill="#36d6b2"/>
+          <use href="#smile" transform="translate(75 38)"/>
+        </g>
+      </symbol>
+      <symbol id="orbit" viewBox="0 0 150 120">
+        <g transform="rotate(-13 75 60)" stroke="#442e56" stroke-width="3.3">
+          <circle cx="75" cy="59" r="46" fill="#ffcd4b"/>
+          <path d="M34 44C-15 49 15 84 75 84s90-35 41-40" stroke-linecap="round" fill="none"/>
+          <circle cx="117" cy="76" r="9" fill="#ff785f"/>
+          <use href="#smile" transform="translate(72 49)"/>
+        </g>
+      </symbol>
+      <symbol id="branch" viewBox="0 0 150 120">
+        <g transform="rotate(-9 75 60)" stroke="#1a2655" stroke-width="3.4">
+          <rect x="22" y="16" width="106" height="88" rx="22" fill="#5279ff"/>
+          <path d="m52 47-12 13 12 13m46-26 12 13-12 13" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" fill="none"/>
+          <use href="#smile" transform="translate(75 59) scale(.9)"/>
+        </g>
+      </symbol>
+      <symbol id="snippet" viewBox="0 0 150 120">
+        <g transform="rotate(10 75 60)" stroke="#133f42" stroke-width="3.2" stroke-linejoin="round">
+          <rect x="29" y="19" width="82" height="90" rx="9" fill="#147969"/>
+          <path d="M45 12h51l24 24v54q0 10-10 10H45q-9 0-9-10V22q0-10 9-10Z" fill="#52d8ad"/>
+          <path d="M96 12v24h24" fill="white"/>
+          <path d="M52 30h21m-21 10h30" stroke-linecap="round"/>
+          <use href="#smile" transform="translate(78 69)"/>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+</body>
+</html>

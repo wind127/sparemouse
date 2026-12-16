@@ -1,0 +1,236 @@
+{
+  "date": "2026-12-16T06:33:13.369Z",
+  "platform": "win32",
+  "arch": "x64",
+  "node": "v22.17.1",
+  "pace": 1,
+  "runs": 10,
+  "sandbox": true,
+  "trials": [
+    {
+      "index": 1,
+      "typing": {
+        "engine": "Playwright Chromium",
+        "startToTypingMs": 909,
+        "taskMs": 19337,
+        "characters": 308,
+        "blur": 0,
+        "frames": 62,
+        "textExact": true,
+        "clicks": 8,
+        "checkedRows": 3
+      },
+      "handoff": {
+        "pauseMs": 48,
+        "takeoverFromPauseMs": 9,
+        "rejectedWhileHeld": 3,
+        "rejectedStale": 1,
+        "observedAfter": true
+      },
+      "passed": true
+    },
+    {
+      "index": 2,
+      "typing": {
+        "engine": "Playwright Chromium",
+        "startToTypingMs": 960,
+        "taskMs": 19396,
+        "characters": 310,
+        "blur": 0,
+        "frames": 62,
+        "textExact": true,
+        "clicks": 8,
+        "checkedRows": 3
+      },
+      "handoff": {
+        "pauseMs": 6,
+        "takeoverFromPauseMs": 4,
+        "rejectedWhileHeld": 3,
+        "rejectedStale": 1,
+        "observedAfter": true
+      },
+      "passed": true
+    },
+    {
+      "index": 3,
+      "typing": {
+        "engine": "Playwright Chromium",
+        "startToTypingMs": 913,
+        "taskMs": 19271,
+        "characters": 309,
+        "blur": 0,
+        "frames": 62,
+        "textExact": true,
+        "clicks": 8,
+        "checkedRows": 3
+      },
+      "handoff": {
+        "pauseMs": 7,
+        "takeoverFromPauseMs": 4,
+        "rejectedWhileHeld": 3,
+        "rejectedStale": 1,
+        "observedAfter": true
+      },
+      "passed": true
+    },
+    {
+      "index": 4,
+      "typing": {
+        "engine": "Playwright Chromium",
+        "startToTypingMs": 991,
+        "taskMs": 19320,
+        "characters": 309,
+        "blur": 0,
+        "frames": 63,
+        "textExact": true,
+        "clicks": 8,
+        "checkedRows": 3
+      },
+      "handoff": {
+        "pauseMs": 9,
+        "takeoverFromPauseMs": 4,
+        "rejectedWhileHeld": 3,
+        "rejectedStale": 1,
+        "observedAfter": true
+      },
+      "passed": true
+    },
+    {
+      "index": 5,
+      "typing": {
+        "engine": "Playwright Chromium",
+        "startToTypingMs": 1015,
+        "taskMs": 19283,
+        "characters": 310,
+        "blur": 0,
+        "frames": 63,
+        "textExact": true,
+        "clicks": 8,
+        "checkedRows": 3
+      },
+      "handoff": {
+        "pauseMs": 6,
+        "takeoverFromPauseMs": 4,
+        "rejectedWhileHeld": 3,
+        "rejectedStale": 1,
+        "observedAfter": true
+      },
+      "passed": true
+    },
+    {
+      "index": 6,
+      "typing": {
+        "engine": "Playwright Chromium",
+        "startToTypingMs": 994,
+        "taskMs": 19306,
+        "characters": 308,
+        "blur": 0,
+        "frames": 62,
+        "textExact": true,
+        "clicks": 8,
+        "checkedRows": 3
+      },
+      "handoff": {
+        "pauseMs": 10,
+        "takeoverFromPauseMs": 4,
+        "rejectedWhileHeld": 3,
+        "rejectedStale": 1,
+        "observedAfter": true
+      },
+      "passed": true
+    },
+    {
+      "index": 7,
+      "typing": {
+        "engine": "Playwright Chromium",
+        "startToTypingMs": 1107,
+        "taskMs": 19434,
+        "characters": 308,
+        "blur": 0,
+        "frames": 63,
+        "textExact": true,
+        "clicks": 8,
+        "checkedRows": 3
+      },
+      "handoff": {
+        "pauseMs": 6,
+        "takeoverFromPauseMs": 3,
+        "rejectedWhileHeld": 3,
+        "rejectedStale": 1,
+        "observedAfter": true
+      },
+      "passed": true
+    },
+    {
+      "index": 8,
+      "typing": {
+        "engine": "Playwright Chromium",
+        "startToTypingMs": 1080,
+        "taskMs": 19634,
+        "characters": 299,
+        "blur": 0,
+        "frames": 63,
+        "textExact": true,
+        "clicks": 8,
+        "checkedRows": 3
+      },
+      "handoff": {
+        "pauseMs": 12,
+        "takeoverFromPauseMs": 5,
+        "rejectedWhileHeld": 3,
+        "rejectedStale": 1,
+        "observedAfter": true
+      },
+      "passed": true
+    },
+    {
+      "index": 9,
+      "typing": {
+        "engine": "Playwright Chromium",
+        "startToTypingMs": 1225,
+        "taskMs": 19344,
+        "characters": 308,
+        "blur": 0,
+        "frames": 63,
+        "textExact": true,
+        "clicks": 8,
+        "checkedRows": 3
+      },
+      "handoff": {
+        "pauseMs": 6,
+        "takeoverFromPauseMs": 3,
+        "rejectedWhileHeld": 3,
+        "rejectedStale": 1,
+        "observedAfter": true
+      },
+      "passed": true
+    },
+    {
+      "index": 10,
+      "typing": {
+        "engine": "Playwright Chromium",
+        "startToTypingMs": 1021,
+        "taskMs": 19303,
+        "characters": 309,
+        "blur": 0,
+        "frames": 63,
+        "textExact": true,
+        "clicks": 8,
+        "checkedRows": 3
+      },
+      "handoff": {
+        "pauseMs": 9,
+        "takeoverFromPauseMs": 4,
+        "rejectedWhileHeld": 3,
+        "rejectedStale": 1,
+        "observedAfter": true
+      },
+      "passed": true
+    }
+  ],
+  "viewerVersion": "160.0.8195.19",
+  "negativeControl": {
+    "detected": true
+  },
+  "passed": 10
+}

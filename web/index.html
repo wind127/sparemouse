@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SpareMouse · One computer. Two cursors.</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 32 36"><path d="M3 3 28 21l-11 1 1 10-5 1-2-10-8 5Z"/></symbol>
+    <symbol id="sheet" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M10 10v10M3 15h18"/></symbol>
+    <symbol id="plug" viewBox="0 0 24 24"><path d="m3 21 5-5m8-13-4 4m9 1-4 4M6 7l11 11m-9-9-2 2a5 5 0 0 0 7 7l2-2"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v1"/></symbol>
+    <symbol id="hand" viewBox="0 0 24 24"><path d="M7 12V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-7a1.5 1.5 0 0 1 3 0v8-5a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7c-4 0-5-2-7-5l-2-4q-1-3 2-2l2 3Z"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="m6 4 14 8-14 8Z" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="monitor" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M9 21h6m-3-3v3"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></symbol>
+  </svg>
+  <main>
+    <nav>
+      <div class="brand"><img src="/mark.svg" alt="" width="36" height="36">SpareMouse</div>
+      <div class="nav-tools">
+        <button id="links" disabled><svg><use href="#sheet"/></svg>Link sheet</button>
+        <button id="connect"><svg><use href="#plug"/></svg>Connect AI</button>
+      </div>
+    </nav>
+    <header>
+      <div>
+        <h1>One computer. Two cursors.</h1>
+        <p id="hint">Connecting to your private workspace…</p>
+      </div>
+      <div class="state" id="badge"><i></i><span id="mode">Connecting</span></div>
+    </header>
+    <section class="pair" aria-label="Workspace">
+      <article class="panel editor">
+        <div class="bar">
+          <span class="js-file">JS</span>
+          <strong>launch.js</strong>
+          <span class="detail"><svg><use href="#lock"/></svg>Local draft</span>
+        </div>
+        <div id="edit">
+          <pre id="lines" aria-hidden="true"></pre>
+          <pre id="ink" aria-hidden="true"></pre>
+          <textarea id="draft" rows="14" wrap="off" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your private scratchpad" aria-describedby="privacy">// Launch checklist
+const release = {
+  name: "Daybreak",
+  version: "1.0.0",
+  tasks: [
+    "Polish onboarding",
+    "Write the changelog",
+  ],
+};
+
+</textarea>
+          <span class="pointer mine" id="mine" aria-hidden="true" hidden><svg><use href="#arrow"/></svg><b>You</b></span>
+        </div>
+        <div class="edit-status">
+          <span id="count">0 typed</span>
+          <span id="privacy">Stays in this tab</span>
+        </div>
+      </article>
+      <article class="panel remote" id="remote">
+        <div class="bar">
+          <svg class="screen-icon"><use href="#monitor"/></svg>
+          <strong id="browser">Agent browser</strong>
+          <span class="address" id="address"></span>
+          <button class="icon" id="expand-view" title="Expand browser" aria-label="Expand browser"><svg><use href="#expand"/></svg></button>
+        </div>
+        <div id="screen">
+          <img id="live" alt="Live preview of the remote browser" draggable="false">
+          <textarea id="keyboard" aria-label="Remote browser input. Press Escape to return to controls." autocapitalize="off" autocomplete="off" spellcheck="false" disabled></textarea>
+          <span class="pointer theirs" id="theirs" hidden aria-hidden="true"><svg><use href="#arrow"/></svg><b id="who">Agent</b></span>
+          <div id="empty" hidden>Waiting for the agent to open a page.</div>
+        </div>
+      </article>
+    </section>
+    <section class="transport" aria-label="Task controls">
+      <div class="progress">
+        <strong id="task">Starting the browser…</strong>
+        <span id="step" role="status"></span>
+      </div>
+      <div id="tools">
+        <button id="start" class="primary" hidden><svg><use href="#play"/></svg><span>Start demo</span></button>
+        <button id="pause-task" hidden><svg><use href="#pause"/></svg>Pause</button>
+        <button id="take" class="primary" hidden><svg><use href="#hand"/></svg>Take over</button>
+        <button id="resume" hidden><svg><use href="#play"/></svg><span>Resume</span></button>
+        <button id="download" class="primary" hidden><svg><use href="#save"/></svg>Download CSV</button>
+      </div>
+    </section>
+    <div id="feedback" role="alert" hidden></div>
+    <footer>
+      <span id="engine">Disposable browser</span>
+      <span id="source"></span>
+    </footer>
+  </main>
+  <dialog id="sheet-modal">
+    <button aria-label="Close" class="icon dismiss"><svg><use href="#close"/></svg></button>
+    <h2>Build a link sheet</h2>
+    <p>Get each page’s title, first heading and description in a CSV. This uses a fixed recipe. No model is involved.</p>
+    <label for="pages">One URL per line · up to 20</label>
+    <textarea rows="5" id="pages" placeholder="https://example.org/" spellcheck="false" autocomplete="off"></textarea>
+    <p class="small">Use trusted pages only. Each listed origin may load resources from any other listed origin. Starting a new run replaces the previous sheet.</p>
+    <div class="buttons"><button id="build" class="primary">Build sheet</button></div>
+  </dialog>
+  <dialog id="agent-modal">
+    <button aria-label="Close" class="icon dismiss"><svg><use href="#close"/></svg></button>
+    <h2>Connect your AI</h2>
+    <p>Use an MCP client such as Codex. Run this in a terminal to register a new, separate browser for your agent.</p>
+    <pre id="config"></pre>
+    <p>Open a new agent session. Ask it to inspect the demo and shortlist the cheapest design tool. To see its browser, run</p>
+    <pre id="watch"></pre>
+    <p class="small">Keep the viewer link private. For a real site, add an exact origin with <code>--allow https://example.org</code> after <code>mcp</code>.</p>
+    <a href="https://github.com/wind127/sparemouse/blob/main/docs/mcp.md" target="_blank" rel="noopener noreferrer">Setup guide and other clients ↗</a>
+  </dialog>
+  <dialog id="handback">
+    <button aria-label="Close" class="icon dismiss"><svg><use href="#close"/></svg></button>
+    <h2>Hand back to your agent</h2>
+    <p>The agent can read the page again. Clear sensitive fields and check what remains visible before returning control.</p>
+    <label for="note">What changed? (optional)</label>
+    <textarea rows="3" id="note" maxlength="500" placeholder="I corrected the use case. Leave that row alone."></textarea>
+    <div class="buttons"><button id="return" class="primary">Hand back</button></div>
+  </dialog>
+</body>
+</html>

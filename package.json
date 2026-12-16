@@ -1,0 +1,28 @@
+{
+  "name": "sparemouse",
+  "version": "0.1.0",
+  "description": "Give your agent a browser of its own. Keep typing, watch live, take over and hand it back.",
+  "type": "module",
+  "bin": {
+    "sparemouse": "bin/sparemouse.js"
+  },
+  "license": "MIT",
+  "author": "wind127",
+  "repository": "github:wind127/sparemouse",
+  "homepage": "https://github.com/wind127/sparemouse#readme",
+  "bugs": "https://github.com/wind127/sparemouse/issues",
+  "files": ["bin", "src", "web", "demo", "README.md", "LICENSE"],
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "start": "node bin/sparemouse.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "eval": "node scripts/evaluate.js",
+    "doctor": "node bin/sparemouse.js doctor",
+    "browser:install": "playwright-core install chromium --only-shell --no-remove"
+  },
+  "dependencies": {
+    "playwright-core": "1.66.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  }
+}

@@ -1,0 +1,27 @@
+# Trust boundaries
+
+SpareMouse is a local tool for a single trusted OS account. A new browser profile separates input and browsing state from your everyday profile. The browser runs on your machine and shares its network. It is not a virtual machine, a hostile-code sandbox or a substitute for network isolation.
+
+## Before you run
+
+- Keep the browser updated and its sandbox enabled. The explicit `SPAREMOUSE_NO_SANDBOX=1` opt-out is intended only for an already isolated test environment. Do not use it to browse untrusted pages.
+- The viewer listens on a random port on `127.0.0.1`. The URL fragment is a bearer secret. **Anyone who can reach the service and has the link can see the browser and take control.** The board link gives access to all discovered MCP sessions. Never share these URLs, proxy the viewer to the Internet, or paste a link into an agent chat.
+- Operator links are held in the viewer tab's session storage. MCP processes write a local discovery record in `~/.sparemouse/run`. It is removed on normal shutdown. A crash can leave an inactive record. The operator and MCP process must use the same account and runtime directory. On a shared computer protect that directory and your browser profile.
+- A holder of the viewer link may pause a second viewer's manual session to recover access. Only one viewer can send manual input at a time. All holders of the same link are trusted. The board hides the live image during manual control, but anyone with board access can open the individual viewer.
+- This protocol does not restrict a local agent's other capabilities. An agent with access to your shell or files may be able to read discovery records or run `watch`. Give your agent the least privilege it needs.
+
+## Data and network
+
+The draft editor runs in the viewer. Its contents are never part of the agent observation. Closing or refreshing the tab can lose the draft. The agent sees the remote page's accessibility tree and can request a screenshot. Your MCP client or model provider may store information received from tools. Page text, image pixels and handback notes may contain secrets. URL query strings and fragments are omitted from the top-level URL in agent snapshots, but may still appear in page content or errors.
+
+The built-in demo serves local fixtures. MCP defaults to that demo. With `--allow`, trusted origins replace the demo. The link sheet trusts all origins in the batch together. Every path on a listed origin can be reached. Do not mix private and untrusted sites, include credentials in URLs, or give access to an administrative interface. Link sheets retain input URLs and final URLs, including query strings, in the CSV.
+
+Chromium routing and proxy configuration restrict ordinary page requests to listed HTTP(S) origins. Service workers, WebSockets, extra tabs and automatic file downloads are unsupported. Sites requiring other origins, live sockets, enterprise proxies, certificates or a persistent login may not work. The policy trusts the browser, host resolver and allowed sites. It does not isolate the machine's entire network stack. Even a page load may have side effects. Treat returned data as untrusted, including text that tries to instruct an agent.
+
+## During handoff
+
+Pausing blocks new agent observations and actions. A scripted recipe finishes its current atomic browser call before the operator can type. A pending MCP call receives a cancellation signal. Website scripts, timers, network requests and changes already made can continue. No action can undo an earlier submission. Check visible state before retrying. After handback the agent can read the page again, including form values and any account you granted access to. Prefer a test account.
+
+## Reporting a concern
+
+Use [GitHub's private reporting form](https://github.com/wind127/sparemouse/security/advisories/new) if enabled. If unavailable, open a minimal issue asking for a private contact channel. Leave out secrets, local URLs and sensitive details.

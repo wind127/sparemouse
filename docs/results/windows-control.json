@@ -1,0 +1,15 @@
+{
+  "status": "observed",
+  "reason": "",
+  "interactive": true,
+  "sampleIntervalMs": 40,
+  "elapsedMs": 30005,
+  "samples": 649,
+  "foregroundChanges": 0,
+  "cursorChanges": 0,
+  "clipboardChanges": 0,
+  "foregroundUnavailable": 0,
+  "cursorUnavailable": 0,
+  "clipboardUnavailable": 0,
+  "limitations": "Counts compare adjacent valid samples only. Brief changes and focus changes within a window can go undetected. Activity cannot be attributed to a specific app."
+}
