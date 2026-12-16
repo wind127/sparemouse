@@ -33,7 +33,8 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: docker build -t sparemouse-desktop:0.2.0 ./desktop
-      - run: node --test test/desktop.integration.js
+      - run: npm run browser:install
+      - run: node --test --test-concurrency=1 test/desktop.integration.js test/desktop-viewer.integration.js
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -41,6 +42,7 @@ jobs:
           path: |
             .work/notes.jpg
             .work/sheet.jpg
+            .work/viewer.jpg
             .work/desktop-failure.jpg
           include-hidden-files: true
           retention-days: 7
