@@ -1,0 +1,98 @@
+{
+  "version": "0.4.0",
+  "date": "2026-12-16",
+  "modes": [
+    "--open",
+    "team --open",
+    "board --open"
+  ],
+  "windows": {
+    "display": "Windows private desktop",
+    "cases": [
+      {
+        "case": "demo",
+        "image": "msedge.exe",
+        "viewerReady": true,
+        "desktopConfirmed": true,
+        "printedPrivateLink": false,
+        "openMs": 4281,
+        "closeMs": 688,
+        "exitCode": 0,
+        "activeBeforeCleanup": 0,
+        "desktopClosed": true
+      },
+      {
+        "case": "team",
+        "image": "msedge.exe",
+        "viewerReady": true,
+        "desktopConfirmed": true,
+        "printedPrivateLink": false,
+        "openMs": 3235,
+        "closeMs": 1063,
+        "exitCode": 0,
+        "activeBeforeCleanup": 0,
+        "desktopClosed": true
+      },
+      {
+        "case": "board",
+        "image": "msedge.exe",
+        "viewerReady": true,
+        "desktopConfirmed": true,
+        "printedPrivateLink": false,
+        "openMs": 3687,
+        "closeMs": 812,
+        "exitCode": 0,
+        "activeBeforeCleanup": 0,
+        "desktopClosed": true
+      }
+    ]
+  },
+  "linux": {
+    "display": "Debian 13 guest, Xvfb + Openbox",
+    "chromium": "156.0.8078.149-1~deb13u1",
+    "cases": [
+      {
+        "announced": true,
+        "case": "demo",
+        "clean": true,
+        "closeMs": 1525,
+        "exitCode": 0,
+        "mapped": true,
+        "ok": true,
+        "openMs": 14329,
+        "ownedWindow": true,
+        "printedPrivateLink": false,
+        "temporaryProfiles": 2,
+        "title": "SpareMouse · One computer. Two cursors."
+      },
+      {
+        "announced": true,
+        "case": "team",
+        "clean": true,
+        "closeMs": 260,
+        "exitCode": 0,
+        "mapped": true,
+        "ok": true,
+        "openMs": 4558,
+        "ownedWindow": true,
+        "printedPrivateLink": false,
+        "temporaryProfiles": 1,
+        "title": "Team queue · SpareMouse"
+      },
+      {
+        "announced": true,
+        "case": "board",
+        "clean": true,
+        "closeMs": 263,
+        "exitCode": 0,
+        "mapped": true,
+        "ok": true,
+        "openMs": 2945,
+        "ownedWindow": true,
+        "printedPrivateLink": false,
+        "temporaryProfiles": 1,
+        "title": "Workspaces · SpareMouse"
+      }
+    ]
+  }
+}

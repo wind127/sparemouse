@@ -1,0 +1,38 @@
+/* Recording layout. Keep the actual editor, browser stream, cursors and action controls. */
+body {
+  background: radial-gradient(ellipse at 6% -80%, #144349, transparent 62%),
+    radial-gradient(ellipse at 90% -80%, #63392f, transparent 62%), #0a1124;
+}
+main { width: 100%; padding: 0 30px; }
+nav, header, footer, #feedback, #expand-view, #task { display: none; }
+.pair { display: grid; grid-template-columns: 504px 692px; align-items: stretch; gap: 24px; margin: 0; }
+.headline { display: flex; align-items: center; gap: 13px; height: 106px; font-size: 49px;
+  line-height: 1.05; letter-spacing: -.04em; font-weight: 720; }
+.headline svg { width: 42px; height: 48px; fill: currentColor; stroke-width: 1; }
+.headline:nth-child(1) { color: #77f2d2; }
+.headline:nth-child(2) { color: #ff976d; }
+.headline:nth-child(2) svg { transform: scaleX(-1); }
+:lang(zh-CN) .headline { font-size: 46px; letter-spacing: .01em; }
+.headline span { color: #f4f7fe; }
+.panel { box-shadow: 0 10px 26px #02081552; border-radius: 20px; }
+.editor:focus-within { border-color: #4c998e; box-shadow: 0 12px 30px #02081560; }
+.remote { border-color: #ac715c; }
+.bar { height: 51px; padding: 0 20px; font-size: 19px; }
+.bar strong { font-weight: 600; }
+.remote .bar { padding-right: 20px; }
+.detail, .address { font-size: 17px; }
+.js-file { font-size: 14px; }
+.editor .bar, #edit, .edit-status { background: #121e37; }
+#draft, #ink, #lines { font: 550 21px/1.5 var(--mono); letter-spacing: -.025em; padding-top: 13px; }
+#lines { color: #7085a8; }
+.edit-status { font-size: 17px; padding: 10px 16px; }
+#count { font-weight: 600; }
+.pointer svg { width: 40px; height: 45px; }
+.pointer b { font-size: 19px; font-weight: 700; top: 34px; left: 21px; padding: 3px 12px; }
+.pointer.high b { top: -27px; }
+.pointer.flip b { left: auto; right: 34px; }
+.transport { margin: 0; min-height: 0; height: 88px; padding: 0; border: 0; background: transparent; }
+#step { font-size: 22px; color: #ccd9ef; font-weight: 550; }
+#step::before { display: inline-block; content: ''; background: var(--mint); width: 11px;
+  height: 11px; border-radius: 50%; margin: 0 13px 2px 6px; box-shadow: 0 0 0 6px #67e6c31e; }
+#tools button { padding: 12px 21px; font-size: 19px; }

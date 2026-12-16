@@ -1,4 +1,4 @@
-# SpareMouse 0.3.1 中文上手指南
+# SpareMouse 0.4.0 中文上手指南
 
 先试试一边打字，一边看另一个浏览器筛选工具。演示和链接整理都能独立运行，无需 Docker、模型密钥或登录。要让 AI 按你的要求操作，再接入 Codex。
 
@@ -6,17 +6,23 @@
 
 ## 1. 打开演示
 
-电脑上需要有 Edge、Chrome 或匹配的 Playwright Chromium。任选一种方式启动。
+把下面一句话复制给能在本机执行命令的 AI 助手。它会根据[安装指南](../INSTALL.md)选择安装方式、检查浏览器，再打开演示。
 
-**Windows 11 x64 便携包**　下载 [0.3.1 ZIP](https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1-windows-x64.zip)，右键选择“全部解压”。打开 `SpareMouse` 文件夹，双击 **Start SpareMouse.cmd**。包里已带 Node.js。遇到启动问题可看 [Windows 指南](windows.md)。
+```text
+按此指南安装并打开演示 https://github.com/wind127/sparemouse/blob/main/INSTALL.md
+```
+
+希望自己操作时，任选下面一种方式。打开窗口需要桌面环境和 Edge、Chrome 或完整版 Playwright Chromium。
+
+**Windows 11 x64 便携包**　下载 [0.4.0 ZIP](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-windows-x64.zip)，右键选择“全部解压”。打开 `SpareMouse` 文件夹，双击 **Start SpareMouse.cmd**。包里已带 Node.js。遇到启动问题可看 [Windows 指南](windows.md)。
 
 **已有 Node.js 22.13 或更高版本**　在终端运行下面的命令。首次下载需要联网。
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz --open
 ```
 
-保留终端窗口，自己打开它打印的完整链接。**拿到链接的人可以控制工作区。无需把链接发给 AI，也别把它放进截图。**
+保留启动用的终端，在自动打开的窗口里试下面三步。**关闭主窗口会结束演示，请先保存结果。** 如果想用自己的浏览器，从上面的命令中去掉 `--open`，在本机打开终端打印的私密链接。拿到链接的人可以控制工作区，请勿发给 AI 或放进截图。
 
 1. 点击 **开始演示**（Start demo），在左边写一句话。右边的独立浏览器会筛选工具、填写用途并核对三条记录。
 2. 试着在填写用途时点 **接管**（Take over），在右边改一处文字，再点 **交还**（Hand back）让演示继续。
@@ -37,7 +43,11 @@ https://example.com/
 
 ## 3. 让 Codex 操作另一个浏览器
 
-已有 Codex CLI 时，任选一组命令注册 MCP 服务。Codex 会启动自己的工作区，前面的演示可以关掉。
+已有 Codex CLI 时，在演示里点 **接入 AI → 复制部署提示词**，或从这里复制下面一句话，粘贴给本地 AI 助手。也可以手动运行一组命令注册 MCP 服务。Codex 会启动自己的工作区，前面的演示可以关掉。
+
+```text
+按此指南给 Codex 接入离线浏览器 https://github.com/wind127/sparemouse/blob/main/INSTALL.md
+```
 
 **Windows 便携包**　在解压后的 `SpareMouse` 文件夹里打开 PowerShell。下面两行会取得本机的绝对路径。
 
@@ -50,7 +60,7 @@ codex mcp add sparemouse -- $node $cli mcp --name Review
 **Node.js 版**
 
 ```sh
-codex mcp add sparemouse -- npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz mcp --name Review
+codex mcp add sparemouse -- npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz mcp --name Review
 ```
 
 用 `codex mcp list` 确认已注册。新开会话后，可以把下面这段话发给 Codex。
@@ -61,31 +71,33 @@ codex mcp add sparemouse -- npx -y https://github.com/wind127/sparemouse/release
 
 ## 4. 找到 AI 的页面，接管再交还
 
-在自己的终端运行 `watch`，打开名称为 `Review` 的私密链接。Windows 便携包用户在解压目录运行第一条，Node.js 用户运行第二条。
+如果[工作区总览](prompts.md#board)已打开，在 `Review` 卡片上点 **打开**。自己启动总览时，Windows 便携包用户在解压目录运行第一条，Node.js 用户运行第二条。
 
 ```powershell
-.\runtime\node.exe .\bin\sparemouse.js watch
+.\runtime\node.exe .\bin\sparemouse.js board --open
 ```
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz watch
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz board --open
 ```
 
 - **Pause** 暂停 AI 新的读取和操作。网页脚本仍可运行，已经发出的请求也可能完成。
 - **Take over** 让你直接操作右边的页面。接着上例，点 **Under $15**。
 - **Hand back** 交还控制权。确认没有敏感信息留在画面里，可附一句说明，再确认交还。如果 Codex 已结束本轮对话，告诉它继续。
 
-有多个工作区时，把命令末尾的 `watch` 换成 `board`，打开终端给出的看板链接。点 **Open** 进入其中一个工作区。看板能打开所有列出的会话，链接同样要保密。
+想用自己的浏览器时，把命令末尾的 `board --open` 换成 `watch`，从终端里找到对应工作区的私密链接。关掉总览不会停止独立运行的 MCP 服务。
 
 每个独立的 MCP 服务进程对应一个工作区。若列表为空，确认 Codex 已连接，且终端与 Codex 使用同一系统账户和运行环境。`watch` 不会列出第一步的独立演示。
 
 ## 5. 用离线 Linux 桌面写笔记、填表（可选）
 
+已安装支持 Linux 容器的本地 Docker 和 Codex CLI 时，可以让本地 AI 助手[一句话部署离线桌面](prompts.md#linux-desktop)。
+
 建议使用 0.3.0 镜像。它在构建阶段准备空白工作簿，第一次打开表格时无需转换。启动时不会拉取镜像。仅当 Docker 明确报告找不到新版时，程序才会尝试本机已有的 `sparemouse-desktop:0.2.0`。
 
 这一步需要本机 Docker 支持 Linux 容器。首次构建要联网，运行时容器不接外网，也不挂载你电脑里的文件夹。自动化测试覆盖 Ubuntu x64。Windows 便携包附有构建文件，需自行安装 Docker。
 
-在解压后的 `SpareMouse` 文件夹或 0.3.1 源码根目录运行下面的命令。仅用过 `npx` 的用户先按 [桌面指南](desktop.md) 取得对应源码。
+在解压后的 `SpareMouse` 文件夹或 0.4.0 源码根目录运行下面的命令。仅用过 `npx` 的用户先按 [桌面指南](desktop.md) 取得对应源码。
 
 ```sh
 docker build -t sparemouse-desktop:0.3.0 ./desktop
@@ -98,7 +110,7 @@ codex mcp add sparelinux -- $node $cli mcp --desktop --name Native
 ```
 
 ```sh
-codex mcp add sparelinux -- npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz mcp --desktop --name Native
+codex mcp add sparelinux -- npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz mcp --desktop --name Native
 ```
 
 在 Codex 新会话里请它用 `sparelinux` 写一份发布清单，保存并等你检查。用 `watch` 找到 `Native`，打开后点 **Take over**。
@@ -111,13 +123,13 @@ codex mcp add sparelinux -- npx -y https://github.com/wind127/sparemouse/release
 
 ## 6. 让两个 Agent 接力
 
-双击便携包里的 **Start Team.cmd**，或在终端运行下面的命令。
+让本地 AI 助手[一句话打开团队队列](prompts.md#team)，双击便携包里的 **Start Team.cmd**，或在终端运行下面的命令。
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz team
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz team --open
 ```
 
-打开终端打印的私密链接。先点 **试试并行演示**，看两个独立浏览器分别整理设计和开发工具。可以接管一边，另一边会继续。两边都完成后，核对五行清单和 45 美元月费合计，再下载 CSV。这一步不用配置 AI。
+在队列窗口中点 **试试并行演示**，看两个独立浏览器分别整理设计和开发工具。可以接管一边，另一边会继续。两边都完成后，核对五行清单和 45 美元月费合计，关闭主窗口前下载 CSV。这一步不用配置 AI。
 
 ### 并行整理网页
 
@@ -130,7 +142,7 @@ npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse
 1. 在两个独立的 MCP 客户端会话中分别配置一个 stdio 服务。下面是第一个服务的启动命令。第二个把 `Scout` 换成 `Editor`。每个进程有自己的浏览器。需要 Linux 桌面时，先按第 5 节构建镜像，再添加 `--desktop`。
 
    ```sh
-   npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz mcp --worker --name Scout
+   npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz mcp --worker --name Scout
    ```
 
 2. 在队列点 **指派任务**，确认工作区名、进程号和允许访问的来源。给 Scout 的指令可以写“在目录里查 Swatch 的用途和月费，核实后用一句话返回”。标题只显示在队列，具体要求要写到指令里。

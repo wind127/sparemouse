@@ -1,110 +1,97 @@
-# <img src="web/mark.svg" width="37" alt=""> SpareMouse
+# <img src="web/mark.svg" width="38" alt=""> SpareMouse
 
 **One computer. Two cursors. You and AI, working together.**
 
-Give your AI a browser or Linux desktop of its own. Keep typing in your editor while it tests a form, compares tools or fills a spreadsheet. Watch live, step in to fix a field and hand the same workspace back.
+Keep coding while your AI tests a form. SpareMouse gives the agent its own browser and cursor, so you can keep your editor in focus. Watch live, take over one field, then hand back the same page.
 
-**[Download for Windows](https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1-windows-x64.zip)** · [Run with Node](#try-it) · [Try parallel work](#two-browsers-one-shortlist) · [Connect an agent](#connect-an-agent) · [Test results](docs/evaluation.md) · [简体中文](README.zh-CN.md)
+**[Install with one prompt](#install-with-one-prompt)**　·　[Windows x64](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-windows-x64.zip)　·　[Connect your AI](#connect-your-ai)　·　[简体中文](README.zh-CN.md)
 
-![Two pointers working at once. The left editor receives code as the right browser filters a catalog, completes three rows and offers a CSV.](docs/assets/demo.gif)
+[![Two cursors at work. Code appears on the left as a separate browser on the right enters three notes and prepares a CSV.](docs/assets/hero.gif)](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.mp4)
 
-*Recorded in the app with automated typing on the left and the accelerated offline recipe on the right. [Watch the MP4](https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.mp4) or [see a real MCP handoff](docs/evaluation.md#a-separate-agent-walkthrough).*
+*Recorded in SpareMouse with simulated typing and an accelerated offline script. [Watch the video](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.mp4) · [See two real Codex agents](#two-agents-one-budget)*
 
-## Try it
+## Install with one prompt
 
-**Windows x64** · Extract the [portable ZIP](https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1-windows-x64.zip) and double-click **Start SpareMouse.cmd**. Node is included. [Windows instructions](docs/windows.md)
+Copy this line into a local coding assistant that can run commands. [Read the install steps](INSTALL.md)
 
-**With Node.js 22.13+** · Use a machine with Chrome, Edge or Playwright Chromium.
-
-```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz
+```text
+Install and open the demo via https://github.com/wind127/sparemouse/blob/main/INSTALL.md
 ```
 
-Open the private link printed in your terminal. Click **Start demo** and type in the left editor. A separate Chromium process filters the catalog, enters notes and verifies three rows. Take over mid-task or let it finish and download the CSV. The example runs locally without Docker, a login or a model key. [First-run checklist and troubleshooting](docs/launch.md)
+**Do it yourself** · On Windows 11 x64, extract the [portable ZIP](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-windows-x64.zip) and double-click **Start SpareMouse.cmd**. Node is included. With Node.js 22.13+ on Windows, macOS or Linux, run one command.
+
+```sh
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz --open
+```
+
+Use a desktop with Edge, Chrome or full Playwright Chromium. Click **Start demo** and type something on the left. While the other cursor fills the table, try **Take over** → edit a note → **Hand back**. Download the three-row CSV before closing the window. **No API key, account or Docker needed for the demo.**
+
+[More setup prompts](docs/prompts.md) · [Windows help](docs/windows.md) · [Browser or display missing?](docs/launch.md#troubleshooting)
+
+## Who is it for?
+
+| If you… | What gets in the way | What to try |
+| --- | --- | --- |
+| Write code or test web apps | An agent needs your mouse just as you start typing. | [Give it a separate browser](docs/mcp.md#choose-the-browsers-scope) for your dev server. Correct a field without restarting the test. |
+| Compare sources | Copying titles from 20 tabs is tedious. It's easy to miss a broken link. | [Paste up to 20 URLs](docs/team.md#collect-real-sources). Export one ordered CSV, including failed pages. |
+| Run several agents | They can overwrite each other's work or share a login. | [Use a separate worker per agent](docs/team.md#give-an-agent-a-task). Pass a chosen result to the next task. |
+| Review notes and spreadsheets | You want to check the draft in the app before keeping it. | [Open an offline Linux desktop](docs/desktop.md), edit a Gnumeric cell and export the recalculated sheet. |
+
+## Two agents, one budget
+
+**Could two agents find the tools we needed and stay under $25?** Two Codex sessions each drove their own Edge browser. Scout found a mockup tool. Editor found a snippet manager and received Scout's quote as text. The browser sessions kept separate shortlists.
+
+| Scout · $12 for mockups | Editor · $10 for snippets |
+| --- | --- |
+| ![Scout added Stacklet and wrote a design note.](docs/assets/budget-scout.jpg) | ![Editor kept Snippet in its own list and wrote the combined cost and balance in the note.](docs/assets/budget-editor.jpg) |
+
+**$22 total · $3 left.** Editor wrote both figures in the note. All three submissions matched the actual fields. [See the tool calls and readbacks](docs/team-evaluation.md#the-25-budget-test) from this single run on the offline catalog.
+
+## Connect your AI
+
+Your [MCP client](docs/mcp.md) supplies the model. **Already have the Codex CLI?** This prompt registers a browser for the offline catalog and opens the workspace board.
+
+```text
+Set up Codex MCP via https://github.com/wind127/sparemouse/blob/main/INSTALL.md
+```
+
+Start a new Codex session. Try this task.
+
+> Use SpareMouse to add two Code tools for less than $20 total. Fill in a use case for each. Ask me to review before you finish.
+
+[![The agent has paused after filling two notes. The operator can take over the same form.](docs/assets/handoff.png)](docs/mcp.md#watch-and-take-over)
+
+<details>
+<summary>Connect Codex manually or use Claude Desktop</summary>
+
+With Node.js 22.13+, register the offline browser once.
+
+```sh
+codex mcp add sparemouse -- npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz mcp --name Review
+```
+
+After the client starts the server, open the workspace board in another terminal.
+
+```sh
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz board --open
+```
+
+For your own app, add an exact trusted origin such as `--allow http://localhost:3000` to the server command. The first explicit origin replaces the offline catalog. [More clients and permissions](docs/mcp.md) · [Claude Desktop configuration](docs/mcp.md#claude-desktop)
+
+</details>
 
 ## Two browsers, one shortlist
 
-**New in 0.3** · Double-click **Start Team.cmd** on Windows or run the command below. Open the private link and select **Try parallel demo**.
+Double-click **Start Team.cmd** or use [the team setup prompt](docs/prompts.md#team). Select **Try parallel demo**, pause one browser and watch the other finish. Resume to merge five rows, sorted by price, for **$45/month**.
 
-```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz team
-```
+[![Two separate browser tasks collect design and development tools. The queue merges their results.](docs/assets/team.gif)](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-team.mp4)
 
-![One browser adds design tools while another adds coding tools. The queue combines five verified rows into a single CSV.](docs/assets/team.gif)
+*Accelerated scripted demo. [Watch the video](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-team.mp4) · [Schedule 1–4 tasks at once](docs/team.md)*
 
-*Accelerated recording of two offline scripts. [Watch the MP4](https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1-team.mp4).*
+## Does typing really keep working?
 
-Pause one browser and watch the other finish. Take over, change a note, then hand it back. The queue combines the results when both are ready. Set a limit of 1–4 active tasks.
+In [10 Windows trials on 0.4.0](docs/evaluation.md#browser-measurements), the test editor received **2,778 / 2,778 simulated characters** with **zero blur events**. The other browser completed 30 rows. A forced focus change triggered the detector. These checks measure the test editor on one machine.
 
-Comparing sources? Paste up to 20 public URLs in **Collect links**. A fresh browser reads each page. [Save a single CSV](docs/team.md#collect-real-sources) with titles, descriptions and a row for every failed link, even if its browser never started. Cancelled links are left out.
+**Know the limits.** Each browser has a temporary profile, one tab and access to the host network. Pause stops new agent actions. Page scripts can keep running. Save files before closing the main window. Keep private viewer links to yourself. Only the optional Linux desktop requires Docker.
 
-**Have two AI agents?** Start one `mcp --worker` process per agent. Ask Scout to find a price, review the result, then send just that text to Editor to fill a spreadsheet. You choose what crosses workspaces. [Set up a team](docs/team.md) · [10 handoffs, 40 stale results rejected](docs/team-evaluation.md)
-
-**What did two real agents do?** In [one live Codex run](docs/team-evaluation.md#two-codex-agents-one-budget), Scout picked a $6 design tool. Editor picked an $8 code tool, received Scout's quote and wrote the $14 total into its own page. Each browser kept a separate shortlist.
-
-## What would you put on the other side?
-
-| When you're… | Give the other cursor a job | What you get |
-| --- | --- | --- |
-| Writing code | Ask your coding agent to test a form on your local development server. | A live view of each interaction while you keep editing. |
-| Comparing sources | Open **Link sheet** and paste up to 20 trusted URLs, one per line. | A CSV with source and final URLs, titles, first headings, descriptions and failures. |
-| Reviewing a draft | Let an agent fill a test form. Hit **Take over** to correct a value. | The same tab, with your correction and an optional handback note. |
-| Preparing a release | Ask your agent to draft a checklist in Mousepad or fill a Gnumeric spreadsheet on the [offline Linux desktop](docs/desktop.md). | Review and download the saved text or CSV before the session ends. |
-| Reviewing work across agents | [Assign one task after another](docs/team.md#give-an-agent-a-task), or hand off a result after checking it. | Each worker keeps its own browser or desktop. A failed task blocks work that depends on it. |
-
-The demo and link sheet are fixed recipes. **Your MCP client supplies the AI.** Each browser has a temporary profile, separate from your everyday tabs and logins. Only the optional Linux desktop requires Docker.
-
-## Connect an agent
-
-For a first run with Codex, register the server against the offline sample site.
-
-```sh
-codex mcp add sparemouse -- npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz mcp --name Review
-```
-
-In a new session, try this prompt.
-
-> Use SpareMouse to inspect the catalog. Select Code, add two tools for less than $20 total and write a use case for each. Ask me to review the result before continuing.
-
-To see the agent's workspace, run this in **your own terminal** and open the private link.
-
-```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz watch
-```
-
-For a real site, append `--allow http://localhost:3000` to the **server command** and replace that example with your app's exact origin. Repeat `--allow` for required resource origins. The first explicit origin replaces the offline sample. [Codex, Claude Desktop and tool reference](docs/mcp.md)
-
-## What happens when you take over?
-
-1. **Pause** blocks new agent reads and actions. SpareMouse cancels pending MCP work and waits for the active call to settle.
-2. **Take over** lets you click, scroll and type in the streamed page. The left scratchpad stays local to your viewer.
-3. **Hand back** restores access. The agent must inspect the page again. A command from before the handoff is rejected.
-
-Website scripts and desktop apps can continue while paused. A request already sent cannot be recalled. Keep viewer links private. Browser mode shares the host network and supports one tab per process, with no popups or persistent sign-in. [Security and privacy](SECURITY.md)
-
-## Watch existing workspaces
-
-Run `board` in your own terminal to watch existing MCP sessions together. Open a preview to take over. The board hides that preview during manual control. Ordinary MCP sessions stay outside the team queue until you opt in with `--worker`.
-
-![Two local sessions on the board. Design research is running while QA waits for review.](docs/assets/board.png)
-
-For native apps, [build the optional Linux image](docs/desktop.md) and use `mcp --desktop`. The container has a private display and clipboard, no external network and no shared host folders. Save and download your work before disconnecting.
-
-## Does typing actually keep working?
-
-In **10 Windows trials** on 0.3.0 the editor received **2,963 of 2,963 synthetic characters** with zero blur events. The other browser verified all **30 rows**. The detector caught a deliberately forced focus change. In a separate check, a browser handed a $9 quote to Gnumeric and received the recalculated total after an operator edit. [Typing measurements](docs/evaluation.md) · [Handoffs and memory use](docs/team-evaluation.md)
-
-## Run from source
-
-```sh
-git clone https://github.com/wind127/sparemouse.git
-cd sparemouse
-npm ci
-npm run browser:install
-npm run doctor
-npm start
-```
-
-For the queue, run `npm start -- team` or `node bin/sparemouse.js team`. Skip the browser install if a supported browser is already available. Stop the local service with Ctrl+C. To run the checks, use `npm test`, `npm run eval` and `npm run eval:team`. [Development guide](CONTRIBUTING.md) · [HTTPS proxy setup](docs/network.md)
-
-[Why we built it](docs/research.md) · [Design decisions](docs/design.md) · [Roadmap](docs/roadmap.md) · [MIT license](LICENSE)
+[Install from source](INSTALL.md#source) · [Evaluation](docs/evaluation.md) · [Security](SECURITY.md) · [Research](docs/research.md) · [Design](docs/design.md) · [Roadmap](docs/roadmap.md) · [Contribute](CONTRIBUTING.md) · [MIT](LICENSE)

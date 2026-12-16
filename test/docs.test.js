@@ -11,11 +11,14 @@ function headings(path) {
     title.toLowerCase().replace(/[^\p{L}\p{N} -]/gu, '').replaceAll(' ', '-'));
 }
 
+const homepages = ['README.md', 'README.zh-CN.md'];
+
 test('portable guides include their evidence and link back to the matching source release', () => {
-  const included = new Set(['README.md', 'README.zh-CN.md', 'WINDOWS.md', 'LICENSE', ...guides, ...evidence]
+  const markdown = [...homepages, 'INSTALL.md', 'WINDOWS.md', ...guides];
+  const included = new Set([...markdown, 'LICENSE', ...evidence]
     .map(file => resolve(file)));
   for (const file of evidence) assert.ok(existsSync(file), file);
-  for (const file of [...guides, 'WINDOWS.md']) {
+  for (const file of markdown) {
     const source = file === 'WINDOWS.md' ? 'docs/windows.md' : file;
     const rendered = renderGuide(readFileSync(source, 'utf8'), pkg);
     const text = file === 'WINDOWS.md' ? atRoot(rendered) : rendered;
@@ -31,7 +34,7 @@ test('portable guides include their evidence and link back to the matching sourc
 });
 
 test('both homepages and local guides link to existing files, sections and versioned builds', () => {
-  const guides = ['README.md', 'README.zh-CN.md', 'SECURITY.md', 'CONTRIBUTING.md',
+  const guides = [...homepages, 'INSTALL.md', 'SECURITY.md', 'CONTRIBUTING.md',
     ...readdirSync('docs').filter(name => name.endsWith('.md')).map(name => join('docs', name))];
   const base = 'https://github.com/wind127/sparemouse/releases/download/';
   for (const path of guides) {
@@ -44,11 +47,45 @@ test('both homepages and local guides link to existing files, sections and versi
       if (section) assert.ok(headings(to).includes(section), path + ' links to a missing section ' + target);
     }
     for (const [, asset] of text.matchAll(/\/sparemouse\/releases\/download\/([^\s`)"]+)/g)) {
-      assert.ok(asset.startsWith('v' + pkg.version + '/sparemouse-' + pkg.version), path + ' mentions ' + asset);
+      assert.ok(asset === 'v' + pkg.version + '/SHA256SUMS' ||
+        asset.startsWith('v' + pkg.version + '/sparemouse-' + pkg.version), path + ' mentions ' + asset);
     }
     if (path.startsWith('README')) {
       assert.ok(text.includes(base + 'v' + pkg.version + '/sparemouse-' + pkg.version + '-windows-x64.zip'));
       assert.ok(text.includes('Start Team.cmd'));
     }
+  }
+});
+
+test('each setup mode has two short copyable prompts and the homepages use the matching defaults', () => {
+  const text = readFileSync('docs/prompts.md', 'utf8');
+  const prompts = Object.fromEntries(text.split(/^## /m).slice(1).map(block => [
+    block.split('\n')[0].trim(), [...block.matchAll(/```text\r?\n([^\x60]+)\r?\n```/g)].map(match => match[1])
+  ]));
+  for (const mode of ['Demo', 'Team', 'Board', 'Codex', 'Linux desktop', 'Source']) {
+    assert.equal(prompts[mode]?.length, 2, mode);
+    for (const prompt of prompts[mode]) {
+      assert.doesNotMatch(prompt, /[\r\n]/);
+      assert.ok(prompt.length <= 90 &&
+        prompt.endsWith('https://github.com/wind127/sparemouse/blob/main/INSTALL.md'), prompt);
+    }
+    assert.match(prompts[mode][1], /\p{Script=Han}/u);
+  }
+  assert.ok(pkg.files.includes('INSTALL.md'));
+  const demo = readFileSync('web/index.html', 'utf8');
+  for (const prompt of prompts.Codex) assert.ok(demo.includes(prompt), prompt);
+  for (const file of ['web/app.js', 'web/team.js']) {
+    assert.ok(readFileSync(file, 'utf8').includes('sparemouse-' + pkg.version + '.tgz'), file);
+  }
+  for (const [i, path] of homepages.entries()) {
+    const page = readFileSync(path, 'utf8');
+    assert.equal(page.match(/```text\r?\n([^\r\n]+)/)?.[1], prompts.Demo[i]);
+    assert.ok(page.includes(prompts.Codex[i]));
+    const video = 'sparemouse-' + pkg.version + (i ? '-zh-CN' : '') + '.mp4';
+    const gif = 'docs/assets/hero' + (i ? '.zh-CN' : '') + '.gif';
+    assert.ok(page.split('```')[0].includes(gif + ')](https://github.com/wind127/sparemouse/releases/download/v' +
+      pkg.version + '/' + video + ')'));
+    assert.match(readFileSync(gif).subarray(0, 6).toString(), /^GIF8[79]a$/);
+    assert.ok(page.includes('sparemouse-' + pkg.version + '.tgz --open'));
   }
 });

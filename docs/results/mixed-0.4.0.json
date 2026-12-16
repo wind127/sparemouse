@@ -1,0 +1,115 @@
+{
+  "version": "0.4.0",
+  "node": "v24.24.0",
+  "startedUtc": "2026-12-16T14:10:51.530Z",
+  "ok": true,
+  "checks": [
+    "versioned SDK workers, authenticated team, one offline container",
+    "parallel edits and exact browser-to-desktop task result",
+    "operator-only exact UTF-8 Notes.txt with a human edit",
+    "Gnumeric recalculation from 18 to 27 and exact BOM/CRLF CSV",
+    "two takeovers, hidden previews, denied stale results and fresh claims",
+    "exact desktop-to-browser result, rejected duplicate and four acknowledged completions",
+    "clean clients, no viewer credential or cross-worker marker in checked replies, zero containers"
+  ],
+  "artifacts": {
+    "Notes.txt": {
+      "bytes": 103,
+      "sha256": "41ac52db3aac3cdc50fdab6fcbccdda51aa90a6e5abfae7fa08aba5bc8fd7335"
+    },
+    "notes.jpg": {
+      "bytes": 29274,
+      "sha256": "f08cdedf084798f82d0ae1e4bef3a256a5ce86377577c1a0df3dccc222c2762d"
+    },
+    "Sheet.csv": {
+      "bytes": 63,
+      "sha256": "70766418a2c1f471cb49104dcb1b097eb06ac9972ad9aa5c7f968f71617d77ce"
+    },
+    "sheet.jpg": {
+      "bytes": 96166,
+      "sha256": "9ccc78b4e00c2bd01c697db22bac58065c8c49ef99b1850238997b96dd2b1442"
+    },
+    "browser.jpg": {
+      "bytes": 53058,
+      "sha256": "419ec14905ca824d5e1f2e8345169c08c089a3127c2114aa2d6d2dd3fb69be74"
+    }
+  },
+  "timeline": [
+    {
+      "timeMs": 1797430251594,
+      "stage": "connect browser and Linux desktop workers"
+    },
+    {
+      "timeMs": 1797430258364,
+      "stage": "queue four tasks, with dependencies in both directions"
+    },
+    {
+      "timeMs": 1797430258417,
+      "stage": "concurrent browser and Mousepad edits"
+    },
+    {
+      "timeMs": 1797430259491,
+      "stage": "operator saves and downloads bilingual Notes.txt"
+    },
+    {
+      "timeMs": 1797430260625,
+      "stage": "save a Gnumeric formula and change B2 under operator control"
+    },
+    {
+      "timeMs": 1797430265387,
+      "stage": "return the approved amount to the browser"
+    }
+  ],
+  "container": {
+    "image": "sparemouse-desktop:0.3.0",
+    "network": "none",
+    "readOnly": true,
+    "user": "10001:10001",
+    "autoRemove": true
+  },
+  "sheetStates": [
+    {
+      "timeMs": 1797430264511,
+      "shape": {
+        "bytes": 63,
+        "count": 8,
+        "cells": [
+          "项目",
+          "数量",
+          "单价",
+          "金额",
+          "Swatch",
+          "2",
+          "9",
+          "18"
+        ]
+      }
+    },
+    {
+      "timeMs": 1797430265349,
+      "shape": {
+        "bytes": 63,
+        "count": 8,
+        "cells": [
+          "项目",
+          "数量",
+          "单价",
+          "金额",
+          "Swatch",
+          "3",
+          "9",
+          "27"
+        ]
+      }
+    }
+  ],
+  "formula": {
+    "cell": "D2",
+    "expression": "=B2*C2",
+    "price": 9,
+    "before": 18,
+    "after": 27
+  },
+  "completed": 4,
+  "durationMs": 15556
+}

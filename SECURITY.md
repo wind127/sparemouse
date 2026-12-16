@@ -4,6 +4,7 @@ SpareMouse is a local tool for a single trusted OS account. A new browser profil
 
 ## Before you run
 
+- The Windows launchers and `--open` open a dedicated temporary viewer on your desktop. It can take focus when it opens. It keeps the control token in that tab, out of the terminal and address bar. Closing the main window ends its local service and closes viewer tabs it opened. Save exports first. Manually downloaded files remain on your computer.
 - Keep the browser updated and its sandbox enabled. The explicit `SPAREMOUSE_NO_SANDBOX=1` opt-out is intended only for an already isolated test environment. Do not use it to browse untrusted pages.
 - The viewer listens on a random port on `127.0.0.1`. The URL fragment is a bearer secret. **Anyone who can reach the service and has the link can see the browser and take control.** The board link gives access to all discovered MCP sessions. Never share these URLs, proxy the viewer to the Internet, or paste a link into an agent chat.
 - Operator links are held in the viewer tab's session storage. MCP processes write a local discovery record in `~/.sparemouse/run`. It is removed on normal shutdown. A crash can leave an inactive record. The operator and MCP process must use the same account and runtime directory. On a shared computer protect that directory and your browser profile.

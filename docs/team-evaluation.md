@@ -1,5 +1,17 @@
 # Two-worker MCP evaluation
 
+## The $25 budget test
+
+Could two agents share a quote while keeping separate shortlists? On 16 December 2026, two Codex conversations each drove their own Edge browser on Windows with SpareMouse 0.3.1 and Node 24.24.0. A local relay used the MCP SDK over stdio to forward each agent's calls. The agents chose the actions. The tools and prices came from the offline catalog. No purchase was made.
+
+| Task | What the browser showed |
+| --- | --- |
+| Scout chose a mockup tool | [Stacklet, $12](assets/budget-scout.jpg), with the note “制作设计样稿” |
+| Editor chose a snippet manager | Snippet, $10, with the note “保存代码片段” |
+| Editor received Scout's quote as text | [One Snippet row, still $10](assets/budget-editor.jpg), with the note “Stacklet 12 + Snippet 10，合计 22，剩余 3” |
+
+All three submissions matched their fields on inspection. The $22 total and $3 balance appeared in Editor's note. Each browser kept its own subtotal. The first two assignments overlapped for **10.686 seconds** from the later claim to the earlier completion. This was one run with 20 tool calls and no reported tool errors. [Inspect the call counts, timestamps and field values](results/codex-0.3.1.json).
+
 ## Two Codex agents, one budget
 
 On 16 December 2026 two Codex agents in separate conversations each drove a real Chromium browser on Windows. Each had access to its own SpareMouse worker through a local test relay using the official MCP SDK over stdio. The relay queued instructions and forwarded the agents' tool calls. Each agent chose what to click and type from the accessibility tree. The catalog and prices were offline fixtures.
@@ -38,22 +50,24 @@ node --test --test-concurrency=1 test/team.test.js test/team-export.test.js test
 
 ## Two-browser results
 
-All [10 paired trials](results/team-0.3.0.json) passed on Windows x64, Node 22.17.1, with the Chromium sandbox enabled on 16 December 2026.
+On 16 December 2026, the two-worker check ran on Windows x64, Node 22.17.1, with the Chromium sandbox enabled. Every trial passed. Both versions ran three assignments per trial.
 
-| Check | Observed |
-| --- | ---: |
-| Completed assignments | 30 of 30 |
-| Exact transfer of the selected result | 10 of 10 |
-| Rejected stale submissions | 40 of 40 |
-| Rejected duplicate completions | 10 of 10 |
-| Clean shutdown and discovery cleanup | 10 of 10 |
-| Median operator takeover acknowledgement | 7 ms |
-| Median time from resuming dispatch to Editor receiving the result | 11 ms |
-| Median duration including setup, intentional holds and cleanup | 11.06 s |
+| Check | [0.4.0, three trials](results/team-0.4.0.json) | [0.3.0, ten trials](results/team-0.3.0.json) |
+| --- | ---: | ---: |
+| Completed assignments | 9 of 9 | 30 of 30 |
+| Exact transfer of the selected result | 3 of 3 | 10 of 10 |
+| Rejected stale submissions | 12 of 12 | 40 of 40 |
+| Rejected duplicate completions | 3 of 3 | 10 of 10 |
+| Clean shutdown and discovery cleanup | 3 of 3 | 10 of 10 |
+| Median operator takeover acknowledgement | 7 ms | 7 ms |
+| Median time from resuming dispatch to Editor receiving the result | 10 ms | 11 ms |
+| Median duration including setup, intentional holds and cleanup | 7.78 s | 11.06 s |
 
 The clients were already waiting for work. These latencies exclude model inference and do not measure how quickly a person would see the next frame. Polling intervals, browser launch time and local load vary.
 
 ## Mixed desktop trial
+
+**0.4.0.** All four [desktop integration tests](../test/mixed.integration.js) passed in a local Debian 13 virtual machine. In a separate [scripted four-task run](results/mixed-0.4.0.json), a browser sent a $9 quote to the offline desktop. An operator action changed quantity from 2 to 3. Gnumeric recalculated `D2` from 18 to 27 and the downloaded CSV contained 27. The approved value went back to the browser. All four tasks finished and the temporary container was removed. This run used Node 24.24.0 and the existing `sparemouse-desktop:0.3.0` image.
 
 In a separate [local integration run](results/mixed-0.3.0.json) on 16 December 2026, a Windows machine ran an offline Debian 13 guest with two virtual CPUs and 1,072 MiB RAM. The guest used Node 24.24.0, Chromium and the existing `sparemouse-desktop:0.2.0` Docker image. Four tasks completed in 19.0 seconds after the guest started the harness.
 

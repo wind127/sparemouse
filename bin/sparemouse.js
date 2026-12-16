@@ -7,17 +7,18 @@ const usage = [
   'SpareMouse ' + pkg.version + '   One computer. Two cursors.',
   '',
   '  sparemouse                       Open a local demo and link sheet viewer',
+  '  sparemouse --open                Open the demo in a temporary browser window',
   '  sparemouse mcp [--allow ORIGIN]  Serve one agent over stdio (repeat --allow)',
   '  sparemouse mcp --name "QA"       Name this agent for the workspace board',
   '  sparemouse mcp --desktop         Use a local Linux desktop image (requires Docker)',
   '  sparemouse mcp --worker --name QA  Accept assignments from a local team queue',
-  '  sparemouse team [--jobs 2]       Schedule tasks in 1 to 4 parallel slots',
+  '  sparemouse team [--jobs 2] [--open]  Schedule tasks in 1 to 4 parallel slots',
   '  sparemouse watch                 List private viewer links for running agents',
-  '  sparemouse board                 Monitor multiple MCP workspaces together',
+  '  sparemouse board [--open]        Monitor multiple MCP workspaces together',
   '  sparemouse collect URL [URL...]  Write a source sheet to stdout as CSV',
   '  sparemouse doctor                Check browser launch and offline interaction',
   '',
-  'No browser window opens automatically. Follow the printed link when ready.',
+  'By default, follow the printed link. Use --open with demo, team or board for a private window.',
   'MCP defaults to the offline demo. Use exact origins such as https://example.org.',
   'See https://github.com/wind127/sparemouse for the guide.'
 ].join('\n');
@@ -58,11 +59,20 @@ function permissions(args) {
 }
 
 async function main([command = 'demo', ...args]) {
+  if (command === '--open' || args.includes('--open')) {
+    // Do not send authenticated viewer traffic to Playwright debug logs.
+    delete process.env.DEBUG;
+    delete process.env.PWDEBUG;
+    const { openViewer, viewerOptions } = await import('../src/viewer-window.js');
+    const options = viewerOptions([command, ...args]);
+    if (process.env.SPAREMOUSE_NO_SANDBOX === '1') console.error('Warning: Chromium sandbox explicitly disabled.');
+    return openViewer(options);
+  }
   if (['--version', '-v'].includes(command)) return console.log(pkg.version);
   if (['--help', '-h', 'help'].includes(command)) return console.log(usage);
   if (command === 'team' && args.length === 1 && ['--help', '-h'].includes(args[0])) {
     return console.log('SpareMouse ' + pkg.version + '   Team queue\n\n' +
-      '  sparemouse team [--jobs 1..4]  Default 2. Follow the private terminal link.\n' +
+      '  sparemouse team [--jobs 1..4] [--open]  Default 2. Follow the private terminal link or use --open.\n' +
       '  sparemouse mcp --worker --name Scout  Register an opt-in worker in your MCP client.\n\n' +
       'Save results before stopping. Hold queue pauses new starts only.');
   }

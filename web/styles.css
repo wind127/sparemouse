@@ -129,6 +129,12 @@ dialog .small { font-size: 13px; }
 dialog .dismiss { position: absolute; top: 17px; right: 16px; }
 dialog textarea, dialog pre { width: 100%; background: var(--base); color: var(--white); font: 14px/1.5 var(--mono); padding: 12px; border: 1px solid #455277; border-radius: 10px; resize: vertical; white-space: pre-wrap; overflow-wrap: anywhere; }
 dialog pre { user-select: all; }
+#agent-modal { width: min(92vw, 596px); }
+#copy-setup { width: 100%; margin-top: 12px; }
+#copy-status { font-size: 14px; color: var(--mint); }
+#copy-status:not(:empty) { margin-top: 8px; }
+#agent-modal details { border-top: 1px solid var(--edge); padding-top: 14px; }
+#agent-modal summary { cursor: pointer; font-size: 15px; color: var(--mint); }
 .buttons { justify-content: end; }
 @media (min-width: 901px) and (max-height: 960px) {
   nav { padding: 15px 0 10px; }

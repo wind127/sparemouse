@@ -121,15 +121,23 @@ const release = {
     <p class="small" data-zh="只填写你信任的网址。清单里的站点可以互相加载资源。新任务会替换上一张表。">Use trusted pages only. Each listed origin may load resources from any other listed origin. Starting a new run replaces the previous sheet.</p>
     <div class="buttons"><button id="build" data-zh="生成表格" class="primary">Build sheet</button></div>
   </dialog>
-  <dialog id="agent-modal">
+  <dialog id="agent-modal" aria-labelledby="agent-title">
     <button aria-label="Close" data-zh-aria-label="关闭" class="icon dismiss"><svg><use href="#close"/></svg></button>
-    <h2 data-zh="接入你的 AI">Connect your AI</h2>
-    <p data-zh="以 Codex 等 MCP 客户端为例，在终端运行此命令，为 Agent 注册一个独立浏览器。">Use an MCP client such as Codex. Run this in a terminal to register a new, separate browser for your agent.</p>
-    <pre id="config"></pre>
-    <p data-zh="新建会话，请 Agent 检查示例网站并选出最便宜的设计工具。要查看实时画面，请在自己的终端运行下方命令。">Open a new agent session. Ask it to inspect the demo and shortlist the cheapest design tool. To see its browser, run</p>
-    <pre id="watch"></pre>
-    <p class="small"><span data-zh="请保管好私密链接。访问真实网站时，把允许的来源参数 ">Keep the viewer link private. For a real site, add an exact origin with </span><code>--allow https://example.org</code><span data-zh=" 加在 "> after </span><code>mcp</code><span data-zh=" 后面。">.</span></p>
-    <a href="https://github.com/wind127/sparemouse/blob/main/docs/mcp.md" target="_blank" rel="noopener noreferrer" data-zh="查看配置指南和其他客户端 ↗">Setup guide and other clients ↗</a>
+    <h2 id="agent-title" data-zh="接入你的 AI">Connect your AI</h2>
+    <p data-zh="已安装 Codex CLI 时，把这句话发给本地 AI 助手。它会注册一个独立浏览器，打开工作区总览。默认只访问离线示例。">Have the Codex CLI? Send this to a local coding assistant. It registers a separate browser for the offline catalog and opens the workspace board.</p>
+    <pre id="setup-prompt" data-zh="按此指南给 Codex 接入离线浏览器 https://github.com/wind127/sparemouse/blob/main/INSTALL.md">Set up Codex MCP via https://github.com/wind127/sparemouse/blob/main/INSTALL.md</pre>
+    <button id="copy-setup" class="primary" data-zh="复制部署提示词">Copy setup prompt</button>
+    <div id="copy-status" role="status"></div>
+    <p data-zh="接入后，新开 Codex 会话，试着让它用 SpareMouse 找出最便宜的设计工具。">After setup, start a new Codex session and ask it to use SpareMouse to find the cheapest design tool.</p>
+    <details>
+      <summary data-zh="手动配置和其他客户端">Manual setup and other clients</summary>
+      <p data-zh="首次接入时，在终端运行以下命令。需要 Node.js 22.13 或更高版本。">For a first-time connection, run this in a terminal with Node.js 22.13 or newer.</p>
+      <pre id="config"></pre>
+      <p data-zh="打开工作区总览，查看新会话。">Open the board to watch the new session.</p>
+      <pre id="watch"></pre>
+      <p class="small" data-zh="在常用浏览器里查看其他客户端的配置和网站授权说明。">See the guide in your usual browser for other clients and site permissions.</p>
+      <a id="setup-guide" href="https://github.com/wind127/sparemouse/blob/main/docs/mcp.md" target="_blank" rel="noopener noreferrer" data-zh="查看配置指南 ↗">Read the setup guide ↗</a>
+    </details>
   </dialog>
   <dialog id="handback">
     <button aria-label="Close" data-zh-aria-label="关闭" class="icon dismiss"><svg><use href="#close"/></svg></button>

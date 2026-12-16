@@ -4,9 +4,15 @@ import { t, language, activity } from './language.js';
 const $ = id => document.getElementById(id);
 const draft = $('draft');
 const keyboard = $('keyboard');
-const launch = 'npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz';
-$('config').textContent = 'codex mcp add sparemouse -- ' + launch + ' mcp';
-$('watch').textContent = launch + ' watch';
+const launch = 'npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz';
+$('config').textContent = 'codex mcp add sparemouse -- ' + launch + ' mcp --name Review';
+$('watch').textContent = launch + ' board --open';
+if (window.spareMouseViewer) {
+  // The dedicated viewer permits only local workspace pages. Offer a selectable URL.
+  const guide = document.createElement('pre');
+  guide.textContent = $('setup-guide').href;
+  $('setup-guide').replaceWith(guide);
+}
 
 let state;
 let busy = false;
@@ -276,7 +282,21 @@ async function exportFile(command) {
 }
 $('export-notes').onclick = () => exportFile('notes');
 $('export-sheet').onclick = () => exportFile('sheet');
-$('connect').onclick = () => $('agent-modal').showModal();
+$('connect').onclick = () => {
+  $('copy-status').textContent = '';
+  $('agent-modal').showModal();
+};
+$('copy-setup').onclick = async () => {
+  const prompt = $('setup-prompt');
+  try {
+    await navigator.clipboard.writeText(prompt.textContent);
+    $('copy-status').textContent = t('Copied. Paste into your local assistant.', '已复制，请粘贴到本地助手。');
+  } catch {
+    if (!$('agent-modal').open) return;
+    getSelection().selectAllChildren(prompt);
+    $('copy-status').textContent = t('Copy the selected text with Ctrl+C or ⌘C.', '请按 Ctrl+C 或 ⌘C 复制选中的文字。');
+  }
+};
 $('links').onclick = () => {
   $('pages').value = state.urls.join('\n');
   $('sheet-modal').showModal();

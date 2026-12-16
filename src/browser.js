@@ -1,8 +1,15 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { chromium } from 'playwright-core';
 import { browserPolicy, KEYS, REF, VIEWPORT } from './browser-policy.js';
 
 const JPEG = { type: 'jpeg', quality: 80, scale: 'css' };
 const NAVIGATION_TIMEOUT = 15_000;
+
+// Playwright otherwise exits the process on SIGINT, before the viewer can drain its queue.
+const managed = new AsyncLocalStorage();
+export function withManagedShutdown(start) {
+  return managed.run(true, start);
+}
 
 async function launch({ args, proxy }) {
   const executablePath = process.env.SPAREMOUSE_EXECUTABLE_PATH;
@@ -17,6 +24,7 @@ async function launch({ args, proxy }) {
       const browser = await chromium.launch({
         ...options, args, proxy, headless: true, timeout: 15_000,
         chromiumSandbox: process.env.SPAREMOUSE_NO_SANDBOX !== '1',
+        ...(managed.getStore() && { handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false }),
       });
       return { browser, name };
     } catch (error) {

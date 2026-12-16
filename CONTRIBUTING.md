@@ -4,6 +4,14 @@ A useful first contribution is a failing test for an interruption, a stale actio
 
 ## Develop
 
+For a clean checkout of the current release, give a local coding assistant this line or use the [source instructions](INSTALL.md#source).
+
+```text
+Run the demo from source via https://github.com/wind127/sparemouse/blob/main/INSTALL.md
+```
+
+From an existing checkout, run these commands. `npm start` prints a private viewer link. Use `node bin/sparemouse.js --open` to open a window instead. That needs Edge, Chrome or full Chromium. `browser:install` installs only the headless shell for running tasks and tests.
+
 ```sh
 npm ci
 npm run browser:install

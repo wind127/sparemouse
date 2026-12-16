@@ -1,15 +1,23 @@
 # SpareMouse on Windows
 
-The portable ZIP runs on Windows 11 x64 with Microsoft Edge, Google Chrome or a matching Playwright Chromium headless shell already installed. It includes Node.js. You can run it without installing npm, changing PATH or using an administrator account.
+For Windows 11 x64 with Edge, Chrome or full Playwright Chromium. The [portable ZIP](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-windows-x64.zip) includes Node.js. You can run it without installing npm, changing PATH or using an administrator account.
+
+To have a local coding assistant handle [setup](../INSTALL.md), paste this line.
+
+```text
+Install and open the demo via https://github.com/wind127/sparemouse/blob/main/INSTALL.md
+```
 
 ## Open your workspace
 
 1. In File Explorer, right-click the ZIP and choose **Extract All**. Use a short local path such as `C:\Tools` and keep the extracted files together.
 2. Open the **SpareMouse** folder. Double-click **Start SpareMouse.cmd** for one browser or **Start Team.cmd** for the [parallel queue](team.md).
-3. Open the private link printed in the terminal. The terminal stays open while you work. Anyone who has the link can control that session, so keep it private.
-4. Press **Ctrl+C** in the terminal to stop SpareMouse. If Windows asks whether to terminate the batch job, enter **Y**.
+3. A temporary browser window opens. Keep the terminal running. Select **Start demo** and type a line in the left editor while the right browser fills in the table.
+4. Save your CSV, then close the main window to stop SpareMouse. You can also press **Ctrl+C** in the terminal.
 
-The launcher does not open a browser window automatically. The offline demo needs no model key or network access. SpareMouse starts a separate browser with a temporary profile. It still uses your computer's network. Only allow sites you trust.
+The offline demo needs no model key or network access. For real sites, the task browser still uses your computer's network. Only allow sites you trust.
+
+**Prefer your own browser?** From the extracted folder run `.\runtime\node.exe .\bin\sparemouse.js demo` or replace `demo` with `team`. Open the private link on this computer and stop the process with **Ctrl+C**. Anyone who has the link can control that session, so keep it private.
 
 If you choose **Start Team.cmd**, select **Try parallel demo**. Each browser fills its own shortlist. Check the combined five rows and download the CSV. **Hold queue** pauses new starts. Open an active workspace to take over. Save results before closing the terminal. See [network settings](network.md) for HTTPS timeouts on connections that require a proxy.
 
@@ -26,7 +34,7 @@ The check loads the offline demo and prints the browser name. If it cannot find 
 ~~~powershell
 $env:SPAREMOUSE_EXECUTABLE_PATH = 'D:\Apps\Chrome\Application\chrome.exe'
 .\runtime\node.exe .\bin\sparemouse.js doctor
-.\runtime\node.exe .\bin\sparemouse.js
+.\runtime\node.exe .\bin\sparemouse.js --open
 ~~~
 
 ## Use the CLI or connect an agent
@@ -62,7 +70,7 @@ The ZIP also includes an optional Linux desktop build recipe in `desktop`. That 
 Compare the SHA-256 value with the checksum supplied by the publisher over a trusted channel. Run this command in the folder containing your downloaded ZIP, adjusting the version if needed.
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\sparemouse-0.3.1-windows-x64.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\sparemouse-0.4.0-windows-x64.zip
 ~~~
 
 ## Build from source

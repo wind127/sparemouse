@@ -2,25 +2,27 @@
 
 The question has two parts. Did the editor receive exactly what was typed? Did the browser finish its task? A browser that does nothing would score perfectly on the first question.
 
-For 0.3.0 we also measure [two-worker coordination, desktop handoffs and memory use](team-evaluation.md) and [direct and proxied Edge navigation](network.md#a-windows-example). The checks below exercise the original typing and takeover experience.
+See also [two-worker coordination, desktop handoffs and memory use](team-evaluation.md) and [direct and proxied Edge navigation](network.md#a-windows-example). The checks below exercise the original typing and takeover experience.
 
 ## Browser measurements
 
 **10 of 10 paired trials passed in each run of the suite.** Windows x64, Node 22.17.1, Playwright Chromium 160.0.8195.19, Chromium sandbox enabled, 16 December 2026. These are observations on one computer. Each column links to the individual trials and the deliberate failure check.
 
-| During ten trials | [0.3.0](results/browser-0.3.0.json) | [0.2.0](results/browser-0.2.0.json) | [0.1.0](results/full-eval.json) |
-| --- | ---: | ---: | ---: |
-| Synthetic characters received in the editor, exact match | 2,963 / 2,963 | 3,070 / 3,070 | 3,078 / 3,078 |
-| Editor blur events | 0 | 0 | 0 |
-| Remote browser clicks reported by the driver | 80 | 80 | 80 |
-| Verified rows across 10 independently created sheets | 30 / 30 | 30 / 30 | 30 / 30 |
-| Viewer image load events during typing | 630 | 630 | 626 |
-| Median time from typing start to completion | 19.49 s | 19.29 s | 19.33 s |
-| Median pause acknowledgement during a pending MCP action | 9.5 ms | 10 ms | 8 ms |
-| Slowest pause acknowledgement | 70 ms | 47 ms | 48 ms |
-| Median transfer from paused to human control | 5 ms | 4.5 ms | 4 ms |
-| Blocked reads, screenshots and writes while held | 30 / 30 | 30 / 30 | 30 / 30 |
-| Rejected pre-handoff actions after return | 10 / 10 | 10 / 10 | 10 / 10 |
+| During ten trials | [0.4.0](results/browser-0.4.0.json) | [0.3.0](results/browser-0.3.0.json) | [0.2.0](results/browser-0.2.0.json) | [0.1.0](results/full-eval.json) |
+| --- | ---: | ---: | ---: | ---: |
+| Synthetic characters received in the editor, exact match | 2,778 / 2,778 | 2,963 / 2,963 | 3,070 / 3,070 | 3,078 / 3,078 |
+| Editor blur events | 0 | 0 | 0 | 0 |
+| Remote browser clicks reported by the driver | 80 | 80 | 80 | 80 |
+| Verified rows across 10 independently created sheets | 30 / 30 | 30 / 30 | 30 / 30 | 30 / 30 |
+| Viewer image load events during typing | 625 | 630 | 630 | 626 |
+| Median time from typing start to completion | 20.05 s | 19.49 s | 19.29 s | 19.33 s |
+| Median pause acknowledgement during a pending MCP action | 13 ms | 9.5 ms | 10 ms | 8 ms |
+| Slowest pause acknowledgement | 63 ms | 70 ms | 47 ms | 48 ms |
+| Median transfer from paused to human control | 5.5 ms | 5 ms | 4.5 ms | 4 ms |
+| Blocked reads, screenshots and writes while held | 30 / 30 | 30 / 30 | 30 / 30 | 30 / 30 |
+| Rejected pre-handoff actions after return | 10 / 10 | 10 / 10 | 10 / 10 | 10 / 10 |
+
+The test types continuously until each task finishes. Throughput and total characters vary with scheduling and machine load. The success condition is an exact text match and zero blur events while the task produces all three rows.
 
 Latencies include loopback HTTP and browser cancellation. They exclude model time and screen repaint. The pending action waits for a missing element. Results do not predict how long a network request, an already dispatched click or a slow application will take. The demo intentionally waits between steps. Its runtime measures the pacing of the example.
 
@@ -42,7 +44,23 @@ The browser install is optional if a compatible Edge or Chrome is present. For a
 3. Meanwhile a fixed recipe filters a local catalog, selects three entries by price, types their uses and reads back the table. The harness requires exact rows, at least eight driver clicks, at least one preview update and an enabled download control. The [viewer tests](../test/viewer.test.js) separately download and compare the CSV bytes.
 4. A separate MCP-mode session starts a pending action. The harness pauses over the same control API as the viewer, takes over, tries forbidden operations, hands back, attempts a stale write and inspects again. [End-to-end tests](../test/integration-mcp.test.js) exercise the actual CLI, stdio client and manual edits. [Parallel tests](../test/parallel.test.js) check that a second client keeps working while the first is held.
 
-### What Windows saw
+## Opening and closing a window
+
+Version 0.4.0 adds `--open`. We tested the three commands below on the same PC, once in an isolated Windows desktop with Edge and once in a Debian 13 virtual machine with Chromium, Xvfb and Openbox. Each opened a real graphical window. All six runs reached the expected screen, kept the private link out of terminal output, exited with code 0 after a normal window close and left no tracked child process. [Window checks and timings](results/launch-0.4.0.json)
+
+From a checkout with a desktop, dependencies and a full browser, try the commands one at a time.
+
+```sh
+node bin/sparemouse.js --open
+node bin/sparemouse.js team --open
+node bin/sparemouse.js board --open
+```
+
+Look for the live catalog image, the parallel demo button and the workspace list or empty board respectively. Check that the terminal reports `window opened.` without showing a control URL. Save results and close the main tab before trying the next command. The [automated checks](../test/viewer-window.test.js) use headless windows to exercise the same launch path, including the copy prompt, blocked clipboard fallback, board links and shutdown during startup.
+
+Opening a window can bring it to the foreground. The typing measurements above start after the editor has focus. They do not test whether every native application keeps focus during launch.
+
+## What Windows saw
 
 The optional [Windows observer](../scripts/windows-observe.ps1) samples the foreground window handle, cursor position and clipboard sequence number. It reports change counts only. It records no window names, coordinates, clipboard contents or typed text.
 

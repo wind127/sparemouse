@@ -1,0 +1,96 @@
+{
+  "version": "0.3.1",
+  "node": "v24.24.0",
+  "browser": "Edge",
+  "isolated": true,
+  "counts": {
+    "Scout": {
+      "calls": {
+        "task_next": 1,
+        "browser_inspect": 2,
+        "browser_step": 4,
+        "task_finish": 1
+      },
+      "errors": 0
+    },
+    "Editor": {
+      "calls": {
+        "task_next": 2,
+        "browser_inspect": 4,
+        "browser_step": 4,
+        "task_finish": 2
+      },
+      "errors": 0
+    }
+  },
+  "tasks": [
+    {
+      "name": "Scout",
+      "category": "Design",
+      "state": "done",
+      "startedAt": 1797421066090,
+      "claimedAt": 1797421097106,
+      "finishedAt": 1797421124655,
+      "endedAt": 1797421125006,
+      "durationMs": 58916,
+      "revision": 11,
+      "result": "Stacklet|12|制作设计样稿",
+      "matches": true,
+      "rowCount": 1,
+      "row": {
+        "tool": "Stacklet",
+        "price": "12",
+        "note": "制作设计样稿"
+      }
+    },
+    {
+      "name": "Editor",
+      "category": "Code",
+      "state": "done",
+      "startedAt": 1797421066091,
+      "claimedAt": 1797421113969,
+      "finishedAt": 1797421139556,
+      "endedAt": 1797421139601,
+      "durationMs": 73510,
+      "revision": 9,
+      "result": "Snippet|10|保存代码片段",
+      "matches": true,
+      "rowCount": 1,
+      "row": {
+        "tool": "Snippet",
+        "price": "10",
+        "note": "保存代码片段"
+      }
+    },
+    {
+      "name": "Editor",
+      "category": "Combined",
+      "state": "done",
+      "startedAt": 1797421139609,
+      "claimedAt": 1797421143920,
+      "finishedAt": 1797421160268,
+      "endedAt": 1797421160335,
+      "durationMs": 20726,
+      "revision": 15,
+      "result": "Stacklet 12 + Snippet 10，合计 22，剩余 3",
+      "matches": true,
+      "rowCount": 1,
+      "row": {
+        "tool": "Snippet",
+        "price": "10",
+        "note": "Stacklet 12 + Snippet 10，合计 22，剩余 3"
+      }
+    }
+  ],
+  "done": true,
+  "reason": "stop",
+  "independentInputs": true,
+  "exactHandoff": true,
+  "overlapMs": 58915,
+  "combinedField": true,
+  "registryCleared": true,
+  "claimOverlapMs": 10686,
+  "actualBudget": 25,
+  "total": 22,
+  "balance": 3
+}

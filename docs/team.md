@@ -4,13 +4,19 @@ Use this when you have several pages to compare, or one agent should work from a
 
 ## Try two browsers in under a minute
 
-On Windows, extract the [portable ZIP](windows.md) and double-click **Start Team.cmd**. With Node 22.13 or newer, run the following.
+Paste this into a local coding assistant for [guided setup](../INSTALL.md).
 
-```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz team
+```text
+Open the team queue via https://github.com/wind127/sparemouse/blob/main/INSTALL.md
 ```
 
-Open the private link in the terminal. Select **Try parallel demo**. Two separate Chromium processes open a local catalog. One compares design tools, the other compares developer tools. Try pausing one card. The other can finish independently. Open the paused browser, take over, edit a note and hand it back. The combined shortlist waits for both tasks and sorts all five rows by price. The unedited sample costs $45 per month.
+To start it yourself, extract the [Windows ZIP](windows.md) and double-click **Start Team.cmd**. With Node 22.13 or newer, run the following.
+
+```sh
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz team --open
+```
+
+Select **Try parallel demo** in the window that opens. Two separate Chromium processes open a local catalog. One compares design tools, the other compares developer tools. Try pausing one card. The other can finish independently. Open the paused browser, take over, edit a note and hand it back. The combined shortlist waits for both tasks and sorts all five rows by price. The unedited sample costs $45 per month.
 
 These two tasks are scripts. Neither needs an API key. The queue also works with [your own agents](#give-an-agent-a-task).
 
@@ -35,7 +41,7 @@ If another tab changes the list before you download, the queue asks you to revie
 ### Example server command
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.1/sparemouse-0.3.1.tgz mcp --worker --name Scout
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz mcp --worker --name Scout
 ```
 
 For a Windows portable installation, configure the client executable as the absolute path to `runtime\node.exe` and the first argument as the absolute path to `bin\sparemouse.js`. Add `mcp`, `--worker`, `--name` and `Scout` as separate arguments. See [MCP setup](mcp.md) for client examples.
@@ -68,6 +74,8 @@ For a first handoff, ask Scout to find the price and use case of Swatch in the o
 
 Tasks start in submission order among those whose dependencies and workers are ready. One busy worker does not stop another eligible task from starting in a free slot. A disconnected worker is identified by an instance ID. An identical display name cannot take its place. Cancel a queued task that points to an offline worker and explicitly reassign it.
 
-The queue retains up to 100 entries, including history. It has no persistent journal. Closing the browser tab leaves the terminal process running. Closing the process loses the queue and results. If the queue loses contact with a worker, check the worker before retrying. An unrenewed assignment expires after 30 seconds. In-flight actions can still finish and an uncollected result may be lost.
+The queue retains up to 100 entries, including history. **Download your results before closing the main window** with `--open` or **Start Team.cmd**. Closing it stops the queue and discards results. To keep the queue running between visits, omit `--open`, use the private terminal link and stop the process with **Ctrl+C** when done.
+
+If the queue loses contact with a worker, check the worker before retrying. An unrenewed assignment expires after 30 seconds. In-flight actions can still finish and an uncollected result may be lost.
 
 [How the protocol is tested](team-evaluation.md) · [Read-only workspace board](mcp.md#watch-several-agents)

@@ -105,7 +105,7 @@ const [pack] = JSON.parse(run(node, [
 ], root));
 assert.equal(pack.filename, pkg.name + '-' + pkg.version + '.tgz');
 for (const file of pack.files) {
-  assert.match(file.path, /^(?:package\.json|LICENSE|README(?:\.[a-zA-Z-]+)?\.md|SECURITY\.md|bin\/sparemouse\.js|(?:src|demo|web)\/[\w-]+\.(?:js|css|html|svg))$/);
+  assert.match(file.path, /^(?:package\.json|LICENSE|README(?:\.[a-zA-Z-]+)?\.md|INSTALL\.md|SECURITY\.md|bin\/sparemouse\.js|(?:src|demo|web)\/[\w-]+\.(?:js|css|html|svg))$/);
 }
 run(tar, ['-xf', pack.filename]);
 const installed = join(build, 'package');
@@ -142,14 +142,15 @@ for (const file of files(join(installed, 'node_modules'))) {
   else if (development.test(file) || omitTypesAndTools.test(file)) continue;
   copy(join(installed, 'node_modules', file), join(app, 'node_modules', file));
 }
-const launcher = [
+const launcher = mode => [
   '@echo off', 'setlocal DisableDelayedExpansion', 'set "NODE_PATH="', 'set "NODE_OPTIONS="',
-  String.raw`"%~dp0runtime\node.exe" "%~dp0bin\sparemouse.js" %*`,
+  'set "OPEN="', 'if "%~1"=="" set "OPEN=--open"',
+  String.raw`"%~dp0runtime\node.exe" "%~dp0bin\sparemouse.js" ` + mode + '%OPEN% %*',
   'set "RESULT=%ERRORLEVEL%"', 'if "%RESULT%"=="0" exit /b 0',
   'if "%~1"=="" pause', 'exit /b %RESULT%', '',
-];
-writeFileSync(join(app, 'Start SpareMouse.cmd'), launcher.join('\r\n'), 'ascii');
-writeFileSync(join(app, 'Start Team.cmd'), launcher.join('\r\n').replace(' %*', ' team %*'), 'ascii');
+].join('\r\n');
+writeFileSync(join(app, 'Start SpareMouse.cmd'), launcher(''), 'ascii');
+writeFileSync(join(app, 'Start Team.cmd'), launcher('team '), 'ascii');
 
 const hashes = new Map();
 const privatePaths = [root, process.env.USERPROFILE].filter(Boolean)
