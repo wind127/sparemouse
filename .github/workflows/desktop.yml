@@ -1,0 +1,43 @@
+name: Linux desktop
+on:
+  push:
+    paths:
+      - 'desktop/**'
+      - 'src/**'
+      - 'bin/**'
+      - 'test/desktop*'
+      - 'package*.json'
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - 'src/**'
+      - 'bin/**'
+      - 'test/desktop*'
+      - 'package*.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: docker build -t sparemouse-desktop:0.2.0 ./desktop
+      - run: node --test test/desktop.integration.js
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: desktop-check
+          path: .work/*.jpg
+          retention-days: 7
+          if-no-files-found: warn
