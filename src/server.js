@@ -7,8 +7,11 @@ import { previews } from './discovery.js';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
+  ['/private.js', ['private.js', 'text/javascript; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/language.js', ['language.js', 'text/javascript; charset=utf-8']],
+  ['/team.js', ['team.js', 'text/javascript; charset=utf-8']],
+  ['/team.css', ['team.css', 'text/css; charset=utf-8']],
   ['/board.js', ['board.js', 'text/javascript; charset=utf-8']],
   ['/board.css', ['board.css', 'text/css; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
@@ -57,9 +60,14 @@ function stream(desk, response, client) {
   frame(desk.frame);
 }
 
-export async function startDesk({ kind = 'demo', pages = [], pace = 1, name = '', desktop = false } = {}) {
+export async function startDesk({ kind = 'demo', pages = [], pace = 1, name = '', desktop = false,
+  worker = false, jobs = 2, managed = false } = {}) {
   const board = kind === 'board';
-  const desk = board ? null : new Desk({ pace, name, desktop });
+  if (worker && kind !== 'mcp') throw new Error('Only MCP workspaces accept assignments.');
+  const team = kind === 'team' ? new (await import('./team.js')).Team({ jobs,
+    launch: options => startDesk({ ...options, managed: true, pace }) }) : null;
+  const desk = board || team ? null : new Desk({ pace, name, desktop, managed });
+  let inbox;
   const secret = randomBytes(32).toString('hex');
   const server = createServer(async (request, response) => {
     const { headers, url, method } = request;
@@ -79,7 +87,7 @@ export async function startDesk({ kind = 'demo', pages = [], pace = 1, name = ''
     try {
       if (method === 'GET' && assets.has(url)) {
         const [file, type] = assets.get(url);
-        const target = board && url === '/' ? 'board.html' : file;
+        const target = url === '/' && (board || team) ? kind + '.html' : file;
         const bytes = await readFile(new URL('../web/' + target, import.meta.url));
         response.writeHead(200, { 'Content-Type': type });
         return response.end(bytes);
@@ -92,15 +100,27 @@ export async function startDesk({ kind = 'demo', pages = [], pace = 1, name = ''
       if (headers.authorization !== 'Bearer ' + secret || !/^[\w-]{12,80}$/.test(client || '')) {
         return end(401, { error: 'Use the full private link from your terminal.' });
       }
+      if (team) {
+        if (method === 'GET' && (url === '/team' || url === '/team?frames=1')) {
+          return end(200, await team.view(url.endsWith('=1')));
+        }
+        if (url === '/team' && method === 'POST') return end(200, await team.command(await jsonBody(request), client));
+        return end(404, { error: 'Unknown request.' });
+      }
       if (board) {
         if (url === '/sessions' && method === 'GET') return end(200, { sessions: await previews() });
         return end(404, { error: 'Unknown request.' });
       }
       if (!desk.session) return end(503, { error: 'Starting a browser.' });
+      if (inbox && url === '/worker' && method === 'POST') {
+        const body = await jsonBody(request);
+        try { return end(200, inbox.command(body)); }
+        catch (error) { return end(409, { error: error.message }); }
+      }
       if (method === 'GET' && url === '/preview' && kind === 'mcp') {
         const { id, mode, label, reason, engine, url: current } = desk.view(client);
         const visible = mode === 'running' || mode === 'paused';
-        return end(200, { id, mode, label, reason, engine,
+        return end(200, { id, mode, label, reason, engine, ...(visible && inbox ? { pointer: desk.pointer } : {}),
           site: visible ? new URL(current).hostname : '', image: visible ? desk.frame?.toString('base64') : '' });
       }
       if (url === '/stream' && method === 'GET') return stream(desk, response, client);
@@ -123,13 +143,16 @@ export async function startDesk({ kind = 'demo', pages = [], pace = 1, name = ''
   async function close() {
     server.close();
     server.closeAllConnections();
+    await team?.close();
     await desk?.close();
   }
   try {
     await desk?.open(kind, pages);
+    if (worker) inbox = new (await import('./worker.js')).WorkerInbox(desk.session);
+    if (team) team.start(origin);
   } catch (error) {
     await close();
     throw error;
   }
-  return { url: origin + '/#' + secret, desk, close };
+  return { url: origin + '/#' + secret, desk, inbox, team, close };
 }

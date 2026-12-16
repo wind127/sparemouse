@@ -13,9 +13,10 @@ export class Desk extends EventEmitter {
   #loading = false;
   #generation = 0;
 
-  constructor({ pace = 1, name = '', desktop = false } = {}) {
+  constructor({ pace = 1, name = '', desktop = false, managed = false } = {}) {
     super();
     this.name = name;
+    this.managed = managed;
     this.desktop = desktop;
     this.#pace = pace;
     this.setMaxListeners(0);
@@ -23,7 +24,7 @@ export class Desk extends EventEmitter {
 
   view(client) {
     return { ...this.session.view(client), url: this.url, loading: this.#loading,
-      engine: this.engine, name: this.name, desktop: this.desktop, pointer: this.pointer, urls: this.urls };
+      engine: this.engine, name: this.name, desktop: this.desktop, managed: this.managed, pointer: this.pointer, urls: this.urls };
   }
 
   async open(kind = 'demo', pages = []) {
@@ -100,6 +101,7 @@ export class Desk extends EventEmitter {
         return { csv: csv(session.rows) };
       }
       case 'start': {
+        if (this.managed) throw new Error('Start new tasks from the team queue.');
         if (session.kind === 'mcp' || !['ready', 'done', 'error'].includes(session.mode)) {
           throw new Error('Finish the current task first.');
         }

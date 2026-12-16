@@ -4,23 +4,41 @@
 
 你在编辑器里写代码，AI 在自己的浏览器或 Linux 桌面里测网页、查资料、填表。它用自己的光标，你继续打字。看到需要修改的地方，点一下接管，改完再交还，AI 就能从原处继续。
 
-**[下载 Windows 便携版](https://github.com/wind127/sparemouse/releases/download/v0.2.0/sparemouse-0.2.0-windows-x64.zip)** · [用 Node 启动](#马上试用) · [接入 AI](#接入-ai) · [评测数据](docs/evaluation.md) · [English](README.md)
+**[下载 Windows 便携版](https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0-windows-x64.zip)** · [用 Node 启动](#马上试用) · [试试并行](#两个浏览器一张清单) · [接入 AI](#接入-ai) · [评测数据](docs/evaluation.md) · [English](README.md)
 
 ![左侧编辑器持续输入代码，右侧独立浏览器用另一只光标筛选工具、填好三行用途并导出 CSV。](docs/assets/demo.zh-CN.gif)
 
-*实机加速录屏。左侧由测试程序模拟打字，右侧运行内置离线脚本。[观看中文 MP4](https://github.com/wind127/sparemouse/releases/download/v0.2.0/sparemouse-0.2.0-zh-CN.mp4) 或查看 [MCP 接管实测](docs/evaluation.md#a-separate-agent-walkthrough)。*
+*实机加速录屏。左侧由测试程序模拟打字，右侧运行内置离线脚本。[观看中文 MP4](https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0-zh-CN.mp4) 或查看 [MCP 接管实测](docs/evaluation.md#a-separate-agent-walkthrough)。*
 
 ## 马上试用
 
-**Windows x64** 用户可以直接解压[便携版](https://github.com/wind127/sparemouse/releases/download/v0.2.0/sparemouse-0.2.0-windows-x64.zip)，双击 **Start SpareMouse.cmd**。包内自带 Node.js，使用电脑上已有的 Edge、Chrome 或匹配版本的 Playwright Chromium。
+**Windows x64** 用户可以直接解压[便携版](https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0-windows-x64.zip)，双击 **Start SpareMouse.cmd**。包内自带 Node.js，使用电脑上已有的 Edge、Chrome 或匹配版本的 Playwright Chromium。
 
 **已安装 Node.js 22.13 或以上版本**，可以在终端运行下面的命令。
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.2.0/sparemouse-0.2.0.tgz
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.tgz
 ```
 
 打开终端打印的私密链接，点 **开始演示**，然后在左侧编辑器里打字。右侧会打开本地示例目录，筛选月费低于 15 美元的设计工具，填入用途，再逐行核对。完成后就能下载 CSV。首次体验无需 Docker、账号或模型密钥。页面底部可以切换中英文。[查看中文上手指南](docs/quickstart.zh-CN.md)
+
+## 两个浏览器，一张清单
+
+**0.3 新增团队队列。** Windows 用户可以直接双击 **Start Team.cmd**。也可以运行下面的命令，打开终端里的私密链接，点 **试试并行演示**。
+
+```sh
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.tgz team
+```
+
+![两个浏览器同时筛选设计和开发工具，队列等两边完成后，把五行结果合并为一张表。](docs/assets/team.zh-CN.gif)
+
+*两个离线脚本的实机加速录屏。[观看中文 MP4](https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0-team-zh-CN.mp4)。*
+
+暂停其中一个浏览器，另一个会继续。你可以接管、改一条备注，再交还。等两边都完成，就能下载合并后的 CSV。也可以粘贴自己的公开网址，让浏览器并行整理标题和摘要。并发上限可设为 1 到 4。
+
+**已经在用多个 AI？** 给每个 Agent 启动一个 `mcp --worker` 进程。先让 Scout 查价，核对后点 **交给 Agent**，把选中的文字结果交给 Editor 填表。每个工作区保留自己的浏览器或 Linux 桌面。[中文配置步骤](docs/quickstart.zh-CN.md#6-让两个-agent-接力) · [交接评测](docs/team-evaluation.md)
+
+**真实 AI 跑出来是什么样？** [两位 Codex Agent 的实测记录](docs/team-evaluation.md#two-codex-agents-one-budget)里，Scout 选中了每月 6 美元的设计工具，Editor 选中了每月 8 美元的开发工具。Editor 收到报价后把合计 14 美元写回自己的页面。两个浏览器各自的清单始终独立。
 
 ## 适合谁用
 
@@ -30,7 +48,7 @@ npx -y https://github.com/wind127/sparemouse/releases/download/v0.2.0/sparemouse
 | 对比资料 | 点 **整理链接**，每行粘贴一个可信网址，最多 20 个 | 包含原网址、最终网址、网页标题、首个一级标题、描述和失败原因的 CSV |
 | 复核内容 | 让 Agent 填写测试表单，点 **接管** 修改字段 | 保留当前页面和改动，还能写一句交接说明 |
 | 准备版本发布 | 在[离线 Linux 桌面](docs/desktop.md)上用 Mousepad 写检查清单，或用 Gnumeric 填表 | 在会话结束前复核并下载 TXT 或 CSV |
-| 同时带多个 Agent 工作 | 给每个 MCP 进程命名，用 `board` 打开[工作区总览](docs/mcp.md#watch-several-agents) | 独立预览各自的进度，暂停一个不影响另一个 |
+| 让多个 Agent 分工复核 | 给两个 Agent 安排先后任务，或自己检查后再交接 | 只有选中的文字结果会传给下一个 Agent。上游失败时，依赖它的任务不会启动 |
 
 演示和链接整理使用固定脚本。**实际 AI 由你的 MCP 客户端提供**。每个浏览器使用临时配置，不会继承你日常使用的标签页和登录状态。只有可选的 Linux 桌面需要 Docker。
 
@@ -39,7 +57,7 @@ npx -y https://github.com/wind127/sparemouse/releases/download/v0.2.0/sparemouse
 以 Codex 为例，先把 SpareMouse 注册为 MCP 服务。下面的命令默认只开放内置示例站点。
 
 ```sh
-codex mcp add sparemouse -- npx -y https://github.com/wind127/sparemouse/releases/download/v0.2.0/sparemouse-0.2.0.tgz mcp --name Review
+codex mcp add sparemouse -- npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.tgz mcp --name Review
 ```
 
 在新的会话中试试这句话。
@@ -49,7 +67,7 @@ codex mcp add sparemouse -- npx -y https://github.com/wind127/sparemouse/release
 在你自己的终端运行下面的命令，打开对应工作区的私密链接。
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.2.0/sparemouse-0.2.0.tgz watch
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.tgz watch
 ```
 
 要测试真实网页，在注册服务的命令末尾加上 `--allow http://localhost:3000`，并替换成实际地址。每个来源需要单独指定，包含协议、主机和端口。指定真实来源后，内置示例站点会关闭。[查看 Codex、Claude Desktop 配置和工具说明](docs/mcp.md)
@@ -62,9 +80,9 @@ npx -y https://github.com/wind127/sparemouse/releases/download/v0.2.0/sparemouse
 
 暂停期间，网页脚本和桌面应用仍可能运行，已经发出的请求无法撤销。浏览器共用主机网络，请只开放可信站点。持有私密链接且能访问服务的人可以控制相应工作区，请勿把链接发给 Agent。浏览器模式每个进程支持一个标签页，暂不支持弹窗和长期登录。[安全边界](SECURITY.md)
 
-## 两个 Agent，两个工作区
+## 查看已有工作区
 
-在自己的终端里运行 `board`，就能同时查看多个 MCP 会话。点击 **打开** 进入对应工作区。接管期间，总览会隐藏这个工作区的画面。
+在自己的终端里运行 `board`，就能同时查看多个 MCP 会话。点击 **打开** 进入对应工作区。接管期间，总览会隐藏这个工作区的画面。普通 MCP 会话默认不接收队列任务，只有启动时加上 `--worker` 才能被指派。
 
 ![设计调研继续运行，另一个 QA 工作区正暂停等待复核。](docs/assets/board.png)
 
@@ -72,9 +90,9 @@ npx -y https://github.com/wind127/sparemouse/releases/download/v0.2.0/sparemouse
 
 ## 怎样验证没有打断输入
 
-0.2.0 在 Windows 上的 10 轮双端评测全部通过。独立测试浏览器模拟输入 3,070 个字符，内容逐字一致，编辑器失焦 0 次。任务浏览器核对了 30 行结果。测试程序还故意移走一次焦点，验证它能发现丢字。
+0.3.0 在 Windows 上的 10 轮双端评测全部通过。独立测试浏览器模拟输入 2,963 个字符，内容逐字一致，编辑器失焦 0 次。任务浏览器核对了 30 行结果。测试程序还故意移走一次焦点，确认能发现丢字。
 
-另一次被动观测在覆盖这 10 轮评测的 265 秒内采样 5,696 次，未观察到前台窗口、鼠标位置和剪贴板序号变化。采样可能漏掉短暂变化，结果只代表本次环境。[查看方法和原始数据](docs/evaluation.md)
+Windows 同时进行了 345 秒被动观测。7,367 次采样中，前台窗口、鼠标位置和剪贴板序号均未观察到变化。采样可能漏掉短暂变化。另一次跨工作区测试中，浏览器把 9 美元报价交给 Gnumeric，人工修改数量后，浏览器收到了重新计算的金额。[输入评测与原始数据](docs/evaluation.md) · [交接和内存实测](docs/team-evaluation.md)
 
 ## 从源码运行
 

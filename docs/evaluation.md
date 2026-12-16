@@ -1,24 +1,26 @@
 # Can you keep typing?
 
-The question has two parts. Did the editor receive exactly what was typed? Did the browser actually finish its task? A browser that does nothing would score perfectly on the first question.
+The question has two parts. Did the editor receive exactly what was typed? Did the browser finish its task? A browser that does nothing would score perfectly on the first question.
+
+For 0.3.0 we also measure [two-worker coordination, desktop handoffs and memory use](team-evaluation.md) and [direct and proxied Edge navigation](network.md#a-windows-example). The checks below exercise the original typing and takeover experience.
 
 ## Browser measurements
 
 **10 of 10 paired trials passed in each run of the suite.** Windows x64, Node 22.17.1, Playwright Chromium 160.0.8195.19, Chromium sandbox enabled, 16 December 2026. These are observations on one computer. Each column links to the individual trials and the deliberate failure check.
 
-| During ten trials | [0.2.0](results/browser-0.2.0.json) | [0.1.0](results/full-eval.json) |
-| --- | ---: | ---: |
-| Synthetic characters received in the editor, exact match | 3,070 / 3,070 | 3,078 / 3,078 |
-| Editor blur events | 0 | 0 |
-| Remote browser clicks reported by the driver | 80 | 80 |
-| Verified rows across 10 independently created sheets | 30 / 30 | 30 / 30 |
-| Viewer image load events during typing | 630 | 626 |
-| Median time from typing start to completion | 19.29 s | 19.33 s |
-| Median pause acknowledgement during a pending MCP action | 10 ms | 8 ms |
-| Slowest pause acknowledgement | 47 ms | 48 ms |
-| Median transfer from paused to human control | 4.5 ms | 4 ms |
-| Blocked reads, screenshots and writes while held | 30 / 30 | 30 / 30 |
-| Rejected pre-handoff actions after return | 10 / 10 | 10 / 10 |
+| During ten trials | [0.3.0](results/browser-0.3.0.json) | [0.2.0](results/browser-0.2.0.json) | [0.1.0](results/full-eval.json) |
+| --- | ---: | ---: | ---: |
+| Synthetic characters received in the editor, exact match | 2,963 / 2,963 | 3,070 / 3,070 | 3,078 / 3,078 |
+| Editor blur events | 0 | 0 | 0 |
+| Remote browser clicks reported by the driver | 80 | 80 | 80 |
+| Verified rows across 10 independently created sheets | 30 / 30 | 30 / 30 | 30 / 30 |
+| Viewer image load events during typing | 630 | 630 | 626 |
+| Median time from typing start to completion | 19.49 s | 19.29 s | 19.33 s |
+| Median pause acknowledgement during a pending MCP action | 9.5 ms | 10 ms | 8 ms |
+| Slowest pause acknowledgement | 70 ms | 47 ms | 48 ms |
+| Median transfer from paused to human control | 5 ms | 4.5 ms | 4 ms |
+| Blocked reads, screenshots and writes while held | 30 / 30 | 30 / 30 | 30 / 30 |
+| Rejected pre-handoff actions after return | 10 / 10 | 10 / 10 | 10 / 10 |
 
 Latencies include loopback HTTP and browser cancellation. They exclude model time and screen repaint. The pending action waits for a missing element. Results do not predict how long a network request, an already dispatched click or a slow application will take. The demo intentionally waits between steps. Its runtime measures the pacing of the example.
 
@@ -47,6 +49,7 @@ The optional [Windows observer](../scripts/windows-observe.ps1) samples the fore
 | Observation interval | Valid samples | Foreground changes | Pointer changes | Clipboard sequence changes |
 | --- | ---: | ---: | ---: | ---: |
 | [Idle control, 30 seconds](results/windows-control.json) | 649 | 0 | 0 | 0 |
+| [0.3.0, 345 seconds during and after the paired run](results/windows-active-0.3.0.json) | 7,367 | 0 | 0 | 0 |
 | [0.2.0, 265 seconds covering all ten trials](results/windows-active-0.2.0.json) | 5,696 | 0 | 0 | 0 |
 | [0.1.0, 245 seconds covering all ten trials](results/windows-active.json) | 5,255 | 0 | 0 | 0 |
 
@@ -84,7 +87,7 @@ While a desktop runs or waits for review, download requests must fail. A second 
 Reproduce on a Linux host with local Docker after `npm ci` and `npm run browser:install`.
 
 ```sh
-docker build -t sparemouse-desktop:0.2.0 ./desktop
+docker build -t sparemouse-desktop:0.3.0 ./desktop
 npm run test:desktop
 ```
 

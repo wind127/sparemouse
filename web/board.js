@@ -1,20 +1,13 @@
+import { token, headers, viewerLink } from './private.js';
 import { t, language, activity as localLabel } from './language.js';
 
 const $ = id => document.getElementById(id);
 const sessions = $('sessions');
 const cards = new Map();
-const viewer = crypto.randomUUID();
 const modes = {
   running: 'Running', paused: 'Paused', human: 'Manual control',
   switching: 'Switching', error: 'Stopped',
 };
-
-let token = location.hash.slice(1);
-if (token) history.replaceState(null, '', '/');
-try {
-  if (token) sessionStorage.setItem('sparemouse', token);
-  else token = sessionStorage.getItem('sparemouse');
-} catch { /* The full link still works when tab storage is disabled. */ }
 
 function text(element, value) {
   const safe = String(value || '').replace(/[0-9a-f]{64}/gi, '[private]');
@@ -26,12 +19,6 @@ function status(mode, label, message = '') {
   text($('status').querySelector('span'), label);
   text($('feedback'), message);
   $('feedback').hidden = !message;
-}
-
-function viewerLink(value) {
-  if (typeof value !== 'string') return '';
-  const match = /^http:\/\/127\.0\.0\.1:([1-9]\d{0,4})\/#[a-f0-9]{64}$/.exec(value);
-  return match && Number(match[1]) <= 65535 ? value : '';
 }
 
 function makeCard() {
@@ -138,7 +125,7 @@ async function poll() {
   const timeout = setTimeout(() => controller.abort(), 6000);
   try {
     const response = await fetch('/sessions', {
-      headers: { Authorization: 'Bearer ' + token, 'X-Viewer': viewer },
+      headers,
       cache: 'no-store', redirect: 'error', signal: controller.signal,
     });
     if (pending !== controller) return;

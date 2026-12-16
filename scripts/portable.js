@@ -8,6 +8,7 @@ import {
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { atRoot, evidence, guides, renderGuide } from './portable-docs.js';
 
 // https://nodejs.org/en/blog/release/v24.24.0#shasums
 const nodeVersion = '24.24.0';
@@ -122,22 +123,15 @@ copy(join(toolchain, 'LICENSE'), join(app, 'runtime/LICENSE'));
 // The optional desktop build context belongs in the ZIP only. It is never run
 // by the launcher or included in the npm package.
 const desktopFiles = ['desktop/Dockerfile', 'desktop/worker.py', 'desktop/.dockerignore'];
-for (const file of [
-  ...desktopFiles, 'CONTRIBUTING.md', 'SECURITY.md', 'docs/design.md',
-  'docs/desktop.md', 'docs/assets/desktop.jpg', 'docs/launch.md', 'docs/mcp.md', 'docs/quickstart.zh-CN.md',
-  'docs/research.md', 'docs/roadmap.md', 'docs/windows.md', 'docs/assets/board.png',
-  'docs/assets/demo.gif', 'docs/assets/demo.zh-CN.gif', 'docs/assets/handoff.png', 'docs/results/full-eval.json',
-  'docs/results/browser-0.2.0.json', 'docs/results/windows-active-0.2.0.json',
-  'docs/results/windows-active.json', 'docs/results/windows-control.json',
-]) {
+for (const file of [...desktopFiles, ...evidence]) {
   assert(lstatSync(join(root, file)).isFile(), 'Expected a regular file: ' + file);
   copy(join(root, file), join(app, file));
 }
-copy(join(app, 'docs/windows.md'), join(app, 'WINDOWS.md'));
-const sourceUrl = 'https://github.com/' + pkg.repository.slice('github:'.length) + '/blob/v' + pkg.version + '/';
-const evaluation = readFileSync(join(root, 'docs/evaluation.md'), 'utf8')
-  .replace(/\]\(\.\.\/(?=scripts\/|test\/)/g, '](' + sourceUrl);
-writeFileSync(join(app, 'docs/evaluation.md'), evaluation);
+for (const guide of guides) {
+  assert(lstatSync(join(root, guide)).isFile(), 'Expected a regular file: ' + guide);
+  writeFileSync(join(app, guide), renderGuide(readFileSync(join(root, guide), 'utf8'), pkg));
+}
+writeFileSync(join(app, 'WINDOWS.md'), atRoot(readFileSync(join(app, 'docs/windows.md'), 'utf8')));
 
 const legal = /licen[cs]e|notice|copyright|copying|third[-_ ]?party/i;
 const development = /(?:^|\/)(?:\.|(?:__tests__|tests?|specs?|fixtures?|examples?|benchmarks?|coverage|__mocks__|__snapshots__)(?:\/|$))|[./](?:tests?|specs?)\./i;
@@ -155,6 +149,7 @@ const launcher = [
   'if "%~1"=="" pause', 'exit /b %RESULT%', '',
 ];
 writeFileSync(join(app, 'Start SpareMouse.cmd'), launcher.join('\r\n'), 'ascii');
+writeFileSync(join(app, 'Start Team.cmd'), launcher.join('\r\n').replace(' %*', ' team %*'), 'ascii');
 
 const hashes = new Map();
 const privatePaths = [root, process.env.USERPROFILE].filter(Boolean)
@@ -164,7 +159,7 @@ for (const file of files(app)) {
   else assert.doesNotMatch(file, development);
   assert.doesNotMatch(file, /\.(?:pem|pfx|key|log|tgz|zip|bak)$/i);
   if (/\.(?:exe|cmd|ps1|bat|dll|node)$/i.test(file)) {
-    assert(['runtime/node.exe', 'Start SpareMouse.cmd'].includes(file), 'Unexpected binary or script: ' + file);
+    assert(['runtime/node.exe', 'Start SpareMouse.cmd', 'Start Team.cmd'].includes(file), 'Unexpected binary or script: ' + file);
   }
   const bytes = readFileSync(join(app, file));
   if (!file.startsWith('runtime/')) {
@@ -199,6 +194,7 @@ assert.equal(hashes.size, 0, 'Missing files in the extracted ZIP.');
 const extracted = join(unpack, 'SpareMouse');
 // Exercise the actual launcher from a path containing spaces, without node or npm on PATH.
 assert.equal(run(cmd, ['/d', '/s', '/c', '""Start SpareMouse.cmd" --version"'], extracted).trim(), pkg.version);
+assert.match(run(cmd, ['/d', '/s', '/c', '""Start Team.cmd" --help"'], extracted), /Team queue[\s\S]+--jobs/);
 run(join(extracted, 'runtime/node.exe'), ['--input-type=module', '--eval', "await import('./src/mcp.js')"], extracted);
 const report = run(cmd, ['/d', '/s', '/c', '""Start SpareMouse.cmd" doctor"'], extracted);
 assert(report.includes('Ready') && report.includes('Node v' + nodeVersion), report);

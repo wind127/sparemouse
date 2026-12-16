@@ -5,7 +5,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import { KEYS, VIEWPORT } from './browser-policy.js';
 
-const IMAGE = 'sparemouse-desktop:0.2.0';
+const IMAGE = 'sparemouse-desktop:0.3.0';
+const LEGACY_IMAGE = 'sparemouse-desktop:0.2.0';
 const LOCATION = 'desktop://linux/';
 const MIB = 1024 * 1024;
 const x = z.int().min(0).lt(VIEWPORT.width);
@@ -56,7 +57,12 @@ async function localHost() {
   return host;
 }
 
-function exitError(stderr) {
+class MissingLocalImage extends Error {}
+
+function exitError(stderr, code, image) {
+  if (code === 125 && /no such image|unable to find image/i.test(stderr) && stderr.includes(image)) {
+    return new MissingLocalImage('Local image ' + IMAGE + ' is missing. Build the desktop image first.');
+  }
   if (/no such image|unable to find image|pull access denied/i.test(stderr)) {
     return new Error('Local image ' + IMAGE + ' is missing. Build the desktop image first.');
   }
@@ -77,8 +83,19 @@ function validSheet(rows) {
   return Buffer.byteLength(JSON.stringify(rows)) <= MIB;
 }
 
-export async function createDesktop({ onFrame, onPointer, onLocation, onCrash } = {}) {
+export async function createDesktop(options = {}) {
   const host = await localHost();
+  try {
+    return await launch(host, IMAGE, options);
+  } catch (error) {
+    // The old image speaks the same protocol. Only fall back when Docker itself
+    // reported that the new local image was absent, before a worker could start.
+    if (!(error instanceof MissingLocalImage)) throw error;
+    return launch(host, LEGACY_IMAGE, options);
+  }
+}
+
+async function launch(host, image, { onFrame, onPointer, onLocation, onCrash }) {
   const id = randomUUID();
   const name = 'sparemouse-' + id;
   const label = 'io.sparemouse.session=' + id;
@@ -86,7 +103,7 @@ export async function createDesktop({ onFrame, onPointer, onLocation, onCrash } 
     'run', '--rm', '--init', '-i', '--pull=never', '--name', name, '--label', label, '--log-driver=none',
     '--network=none', '--read-only', '--cap-drop=ALL', '--security-opt=no-new-privileges',
     '--pids-limit=256', '--memory=1g', '--cpus=2', '--tmpfs', '/tmp:rw,nosuid,nodev,size=256m,mode=1777',
-    '--shm-size=128m', '--user', '10001:10001', IMAGE,
+    '--shm-size=128m', '--user', '10001:10001', image,
   ], host, true);
 
   const exited = Promise.withResolvers();
@@ -107,9 +124,17 @@ export async function createDesktop({ onFrame, onPointer, onLocation, onCrash } 
         if (!stopped) proc.kill('SIGKILL');
         // A stuck CLI can leave a container behind. Require both our label and
         // our exact name, then remove only the immutable ID they identified.
-        const owned = await command(['container', 'ls', '-aq', '--no-trunc', '--filter', 'label=' + label,
+        const lookup = () => command(['container', 'ls', '-aq', '--no-trunc', '--filter', 'label=' + label,
           '--filter', 'name=^/' + name + '$'], host);
-        if (/^[a-f0-9]{64}$/.test(owned)) await command(['container', 'rm', '-f', owned], host);
+        const owned = await lookup();
+        if (/^[a-f0-9]{64}$/.test(owned)) {
+          try { await command(['container', 'rm', '-f', owned], host); }
+          catch (removalError) {
+            // --rm can finish between the lookup and removal. Only a confirmed
+            // empty lookup counts as success. Never try to remove a second ID.
+            if (await lookup()) throw removalError;
+          }
+        }
       }
     }).finally(() => {
       active?.reject(error ?? new Error('Desktop closed.'));
@@ -125,10 +150,10 @@ export async function createDesktop({ onFrame, onPointer, onLocation, onCrash } 
 
   proc.stderr.setEncoding('utf8').on('data', chunk => { if (stderr.length < 4096) stderr += chunk; });
   proc.once('error', () => fail(new Error('Could not launch the Docker CLI.')));
-  proc.once('close', () => {
+  proc.once('close', code => {
     stopped = true;
     exited.resolve();
-    if (!closing) fail(exitError(stderr));
+    if (!closing) fail(exitError(stderr, code, image));
   });
   proc.stdin.on('error', error => {
     // EPIPE also occurs when Docker reports a missing image. Let close report the cause.
@@ -185,7 +210,8 @@ export async function createDesktop({ onFrame, onPointer, onLocation, onCrash } 
   }
 
   async function observe(signal) {
-    const state = await request({ type: 'observe' }, signal, ready ? 5000 : 25000);
+    // A cold start includes the container, X server, window manager and editor.
+    const state = await request({ type: 'observe' }, signal, ready ? 5000 : 50_000);
     if (typeof state?.title !== 'string' || typeof state.tree !== 'string') throw new Error('Invalid desktop observation.');
     return { url: LOCATION, title: state.title.slice(0, 512), tree: state.tree.slice(0, 32000) };
   }
@@ -205,7 +231,9 @@ export async function createDesktop({ onFrame, onPointer, onLocation, onCrash } 
     const parsed = inputs.safeParse(action);
     if (!parsed.success) throw new Error('Unsupported desktop input or invalid arguments.');
     const data = parsed.data;
-    await request(data, signal, data.type === 'click' ? 10000 : 5000);
+    // A paste or save may wait for both a GTK response and async app work.
+    const fileInput = data.type === 'type' || data.key === 'ControlOrMeta+S';
+    await request(data, signal, data.type === 'click' ? 25_000 : fileInput ? 10_000 : 5000);
   }
 
   async function notes() {

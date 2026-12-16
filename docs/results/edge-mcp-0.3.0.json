@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-16T09:07:50.676Z",
+  "version": "0.3.0",
+  "stage": "development",
+  "transport": "stdio MCP",
+  "url": "https://demo.playwright.dev/todomvc/",
+  "trials": [
+    {
+      "route": "proxy",
+      "engine": "Microsoft Edge",
+      "passed": true,
+      "navigationMs": 1324,
+      "items": 2,
+      "failure": "",
+      "remainingWorkers": 0
+    },
+    {
+      "route": "direct",
+      "engine": "Microsoft Edge",
+      "passed": false,
+      "navigationMs": 15046,
+      "items": 0,
+      "failure": "timeout",
+      "remainingWorkers": 0
+    },
+    {
+      "route": "direct",
+      "engine": "Microsoft Edge",
+      "passed": false,
+      "navigationMs": 15014,
+      "items": 0,
+      "failure": "timeout",
+      "remainingWorkers": 0
+    },
+    {
+      "route": "proxy",
+      "engine": "Microsoft Edge",
+      "passed": true,
+      "navigationMs": 1398,
+      "items": 2,
+      "failure": "",
+      "remainingWorkers": 0
+    },
+    {
+      "route": "proxy",
+      "engine": "Microsoft Edge",
+      "passed": true,
+      "navigationMs": 1521,
+      "items": 2,
+      "failure": "",
+      "remainingWorkers": 0
+    },
+    {
+      "route": "direct",
+      "engine": "Microsoft Edge",
+      "passed": false,
+      "navigationMs": 15019,
+      "items": 0,
+      "failure": "timeout",
+      "remainingWorkers": 0
+    }
+  ]
+}

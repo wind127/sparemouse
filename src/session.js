@@ -83,6 +83,22 @@ export class Session extends EventEmitter {
     requireState(!this.#active, 'Another action is in progress. Wait and inspect again.');
   }
 
+  // Check and commit completion in the same synchronous turn.
+  assertCurrent(revision) {
+    this.#current(revision);
+    this.#idle();
+  }
+
+  // A withdrawn worker cannot keep writing. Already dispatched input may still
+  // take effect. Keep the slot reserved until the browser actually settles.
+  withdrawTask() {
+    if (this.mode !== 'running') return; // Do not interrupt the operator or change their epoch.
+    this.#invalidate();
+    const pending = this.#active;
+    this.#controller?.abort(new Error('Task withdrawn. An action may have completed.'));
+    return pending?.catch(() => {});
+  }
+
   // Reserve the slot synchronously before exposing any promise to the caller.
   async #exclusive(work, interruptible = false, request) {
     this.#idle();
@@ -95,7 +111,9 @@ export class Session extends EventEmitter {
       return work(signal);
     });
     try {
-      return await this.#active;
+      const value = await this.#active;
+      signal.throwIfAborted();
+      return value;
     } finally {
       this.#active = undefined;
       this.#controller = undefined;

@@ -6,14 +6,16 @@ Prepare a release checklist in Mousepad while you edit code. Ask your agent to f
 
 ## Build once
 
+SpareMouse 0.3.0 looks for `sparemouse-desktop:0.3.0`. This image includes a prebuilt blank workbook and gives applications more time to open on a cold desktop. If Docker reports that the image is missing, the adapter can use your existing local `sparemouse-desktop:0.2.0`. It never pulls an image at startup. For [team assignments](team.md) start the server with `mcp --desktop --worker --name Editor`.
+
 The regular SpareMouse browser works without Docker. For this mode, use a local Docker Engine with Linux containers. The integration tests run on Ubuntu x64. Other hosts with local Docker sockets or Windows named pipes may work, but are not covered by those tests. A remote Docker daemon is unsupported.
 
 From a new directory, obtain the matching build recipe and build the image. You need network access for this build.
 
 ```sh
-git clone --depth 1 --branch v0.2.0 https://github.com/wind127/sparemouse.git
+git clone --depth 1 --branch v0.3.0 https://github.com/wind127/sparemouse.git
 cd sparemouse
-docker build -t sparemouse-desktop:0.2.0 ./desktop
+docker build -t sparemouse-desktop:0.3.0 ./desktop
 ```
 
 Already using the matching source tree or an extracted portable ZIP? Run only the last command at its root. Inspect the Dockerfile and use your own trusted build. The CLI requires the local tag and never pulls an image at startup. The base image is pinned by digest. The build installs current packages from Debian's configured repositories, so builds can differ over time.
@@ -23,7 +25,7 @@ Already using the matching source tree or an extracted portable ZIP? Run only th
 With Node 22.13+ and Codex, register a separate desktop so you can keep a browser workspace too.
 
 ```sh
-codex mcp add sparelinux -- npx -y https://github.com/wind127/sparemouse/releases/download/v0.2.0/sparemouse-0.2.0.tgz mcp --desktop --name Native
+codex mcp add sparelinux -- npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.tgz mcp --desktop --name Native
 ```
 
 For another [stdio MCP client](mcp.md), use the same program and arguments following `--`. From a source checkout with `npm ci` complete, use `node /absolute/path/to/bin/sparemouse.js mcp --desktop --name Native`. For the [Windows portable package](windows.md), use the included Node executable and append `"--desktop", "--name", "Native"` after `"mcp"` in the argument list. Give the client time to launch the image. Leave out `--allow`. That flag is for the browser backend.
@@ -35,7 +37,7 @@ In a fresh session, try this request.
 In your own terminal, find the named workspace. Keep its private URL out of chat.
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.2.0/sparemouse-0.2.0.tgz watch
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.tgz watch
 ```
 
 Use `board` in place of `watch` for multiple previews. The operator and agent must use the same OS account and runtime directory. Each separate server process starts a new workspace.
@@ -65,7 +67,7 @@ The container starts unprivileged with a private X display, temporary storage, a
 
 ## Troubleshooting
 
-- **Missing image** — Check `docker image inspect sparemouse-desktop:0.2.0` in the same local environment as your client. A different Docker context may have a different image store.
+- **Missing image** — Check `docker image inspect sparemouse-desktop:0.3.0` in the same local environment as your client. A different Docker context may have a different image store.
 - **Could not start** — Check that `docker info` can contact a local Linux container engine and that your MCP client can find the Docker CLI. Windows Docker installations need Linux container mode.
 - **Empty or old export** — Open the matching application, check its filename, save again and wait for the change marker to disappear. A file saved under a new name cannot be exported here.
 - **No desktop after a restart** — A new connection creates an empty session. Download reviewed work before closing the client.

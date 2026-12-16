@@ -5,11 +5,13 @@ The portable ZIP runs on Windows 11 x64 with Microsoft Edge, Google Chrome or a 
 ## Open your workspace
 
 1. In File Explorer, right-click the ZIP and choose **Extract All**. Use a short local path such as `C:\Tools` and keep the extracted files together.
-2. Open the **SpareMouse** folder and double-click **Start SpareMouse.cmd**.
+2. Open the **SpareMouse** folder. Double-click **Start SpareMouse.cmd** for one browser or **Start Team.cmd** for the [parallel queue](team.md).
 3. Open the private link printed in the terminal. The terminal stays open while you work. Anyone who has the link can control that session, so keep it private.
 4. Press **Ctrl+C** in the terminal to stop SpareMouse. If Windows asks whether to terminate the batch job, enter **Y**.
 
 The launcher does not open a browser window automatically. The offline demo needs no model key or network access. SpareMouse starts a separate browser with a temporary profile. It still uses your computer's network. Only allow sites you trust.
+
+If you choose **Start Team.cmd**, select **Try parallel demo**. Each browser fills its own shortlist. Check the combined five rows and download the CSV. **Hold queue** pauses new starts. Open an active workspace to take over. Save results before closing the terminal. See [network settings](network.md) for HTTPS timeouts on connections that require a proxy.
 
 ## Check the installation
 
@@ -60,7 +62,7 @@ The ZIP also includes an optional Linux desktop build recipe in `desktop`. That 
 Compare the SHA-256 value with the checksum supplied by the publisher over a trusted channel. Run this command in the folder containing your downloaded ZIP, adjusting the version if needed.
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\sparemouse-0.2.0-windows-x64.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\sparemouse-0.3.0-windows-x64.zip
 ~~~
 
 ## Build from source

@@ -5,11 +5,27 @@ import test from 'node:test';
 import { startDesk } from '../src/server.js';
 import { viewer, connect } from '../scripts/viewer.js';
 
+test('a failed viewer navigation closes the page and keeps the private URL out of diagnostics', async () => {
+  const url = 'http://127.0.0.1:12345/#' + 'a'.repeat(64);
+  let closed = false;
+  const browser = { newPage: async () => ({
+    setDefaultTimeout() {},
+    async goto() { throw Object.assign(new Error('Navigation to ' + url), { name: 'TimeoutError' }); },
+    async close() { closed = true; },
+  }) };
+  await assert.rejects(connect(browser, url), error =>
+    error.message.includes('Timed out') && !error.stack.includes(url) && !error.cause);
+  assert.equal(closed, true);
+});
+
 async function open(t, options) {
   const server = await startDesk(options);
-  t.after(server.close);
-  const browser = await viewer();
-  t.after(() => browser.close());
+  let browser;
+  t.after(async () => {
+    try { await browser?.close(); }
+    finally { await server.close(); }
+  });
+  browser = await viewer();
   const page = await connect(browser, server.url);
   const failures = [];
   page.on('pageerror', error => failures.push(error.message));

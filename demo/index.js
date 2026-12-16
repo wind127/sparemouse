@@ -42,7 +42,8 @@ function note(tree, name) {
   return { value, active: lines[at].includes('[active]') };
 }
 
-export async function runDemo({ act, observe, wait, progress, record }) {
+export async function runDemo({ act, observe, wait, progress, record }, category = 'Design') {
+  const expected = category === 'Code' ? 2 : 3;
   async function read() {
     const { url, tree } = await observe();
     if (url !== home) throw new Error('The demo left Kitpick. Restart to try again.');
@@ -56,7 +57,7 @@ export async function runDemo({ act, observe, wait, progress, record }) {
 
   // A person may have explored another category while the task was paused.
   async function restoreFilters() {
-    await select('Design');
+    await select(category);
     await select('Under $15');
   }
 
@@ -91,8 +92,8 @@ export async function runDemo({ act, observe, wait, progress, record }) {
   progress('Opening Kitpick');
   await act({ type: 'goto', url: home });
   await wait(800);
-  progress('Finding design tools');
-  await select('Design');
+  progress('Finding ' + category.toLowerCase() + ' tools');
+  await select(category);
   await wait(1000);
   progress('Filtering for plans under $15 a month');
   await select('Under $15');
@@ -100,11 +101,11 @@ export async function runDemo({ act, observe, wait, progress, record }) {
 
   await restoreFilters();
   const tools = candidates(await read());
-  if (tools.length !== 3) throw new Error('Expected three matching design tools.');
+  if (tools.length !== expected) throw new Error('Unexpected number of matching ' + category.toLowerCase() + ' tools.');
   progress('Comparing monthly prices');
-  // Scan the three cards in the fixed 960 × 640 demo viewport. Only clicks
+  // Scan the visible cards in the fixed 960 × 640 demo viewport. Only clicks
   // resolved by accessible name and ref change the page.
-  for (const x of [150, 450, 760]) {
+  for (const x of [150, 450, 760].slice(0, expected)) {
     await act({ type: 'move', x, y: 288 });
     await wait(460);
   }

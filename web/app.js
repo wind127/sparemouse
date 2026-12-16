@@ -1,18 +1,10 @@
+import { token, headers } from './private.js';
 import { t, language, activity } from './language.js';
 
 const $ = id => document.getElementById(id);
 const draft = $('draft');
 const keyboard = $('keyboard');
-const viewer = crypto.randomUUID();
-let token = location.hash.slice(1);
-if (token) history.replaceState(null, '', '/');
-try {
-  if (token) sessionStorage.setItem('sparemouse', token);
-  else token = sessionStorage.getItem('sparemouse');
-} catch { /* With tab storage disabled, reopening the full viewer link still works. */ }
-
-const headers = { Authorization: 'Bearer ' + token, 'X-Viewer': viewer };
-const launch = 'npx -y https://github.com/wind127/sparemouse/releases/download/v0.2.0/sparemouse-0.2.0.tgz';
+const launch = 'npx -y https://github.com/wind127/sparemouse/releases/download/v0.3.0/sparemouse-0.3.0.tgz';
 $('config').textContent = 'codex mcp add sparemouse -- ' + launch + ' mcp';
 $('watch').textContent = launch + ' watch';
 
@@ -127,13 +119,14 @@ function render(next) {
   $('native').hidden = !desktop || !writer;
   for (const button of $('native').querySelectorAll('button')) button.disabled = !available;
   $('who').textContent = mcp ? 'AI' : t('Script', '脚本');
-  $('links').hidden = mcp;
+  $('links').hidden = mcp || !!state.managed;
   $('links').disabled = !ready || !available;
-  $('connect').hidden = mcp;
+  $('connect').hidden = mcp || !!state.managed;
   $('remote').classList.toggle('owned', hand && writer);
   keyboard.disabled = !connected || !writer;
   $('task').textContent = demo ? t('Shortlist three design tools under $15/mo', '选出三款月费低于 15 美元的设计工具')
     : mcp ? t('Connected over MCP', '已通过 MCP 连接') : t('Build a sheet from ' + state.urls.length + ' links', '把 ' + state.urls.length + ' 个链接整理成表格');
+  if (state.managed) $('task').textContent = state.name;
   let detail = activity(label);
   if (loading) detail = t('Opening a fresh browser…', '正在启动独立浏览器…');
   else if (mode === 'ready') detail = t('Start the demo, then try typing in launch.js.', '开始演示，然后试着在 launch.js 里打字。');
@@ -146,9 +139,12 @@ function render(next) {
   else if (hand) detail = writer ? (desktop ? t('Save in the active app first. Downloads use the last saved notes or first sheet.', '先在应用里保存，再下载笔记或首张工作表。')
     : t('Click inside the browser to type. Esc returns to the controls.', '点击右侧画面即可输入，按 Esc 回到控制按钮。'))
     : t('Another viewer has control. Pause to reclaim it.', '另一窗口正在操作。暂停后可重新接管。');
-  if (!connected) detail = t('Reconnecting to the local workspace…', '正在重新连接本地工作区…');
+  if (!connected && state.managed) {
+    $('mode').textContent = t('Closed', '已关闭');
+    detail = t('This task window closed. Return to the team queue to review its status and results.', '此任务窗口已关闭。请返回团队队列查看状态和结果。');
+  } else if (!connected) detail = t('Reconnecting to the local workspace…', '正在重新连接本地工作区…');
   if ($('step').textContent !== detail) $('step').textContent = detail;
-  $('start').hidden = mcp || !ready;
+  $('start').hidden = mcp || !ready || !!state.managed;
   $('start').classList.toggle('primary', mode !== 'done');
   $('start').querySelector('span').textContent = demo && mode !== 'ready' ? t('Replay', '再试一次') : t('Start demo', '开始演示');
   $('pause-task').hidden = mode !== 'running' && !(hand && !writer);
@@ -156,7 +152,7 @@ function render(next) {
   $('resume').hidden = mode !== 'paused' && !writer;
   $('resume').classList.toggle('primary', writer);
   $('resume').querySelector('span').textContent = writer ? t('Hand back', '交还') : t('Resume', '继续');
-  $('download').hidden = mode !== 'done' || !rowCount;
+  $('download').hidden = mode !== 'done' || !rowCount || !!state.managed;
   for (const button of $('tools').children) button.disabled = !available;
   if (old?.id !== state.id || old?.mode !== mode || !connected) point(state.pointer);
 }
@@ -192,6 +188,7 @@ function missingLink() {
 }
 async function listen() {
   if (!/^[0-9a-f]{64}$/.test(token || '')) return;
+  let attempts = 0;
   for (;;) {
     try {
       const response = await fetch('/stream', { headers });
@@ -212,6 +209,7 @@ async function listen() {
           buffer = buffer.slice(end + 1);
           if (item.state) {
             connected = true;
+            attempts = 0;
             render(item.state);
           }
           if (item.frame) $('live').src = 'data:image/jpeg;base64,' + item.frame;
@@ -221,6 +219,7 @@ async function listen() {
     } catch { /* Reconnect after a suspended viewer or interrupted stream. */ }
     connected = false;
     if (state) render(state);
+    if (state?.managed && (['done', 'error', 'closed'].includes(state.mode) || ++attempts >= 3)) break;
     await new Promise(resolve => setTimeout(resolve, 1250));
   }
 }

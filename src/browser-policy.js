@@ -1,3 +1,5 @@
+import { createProxy } from './proxy.js';
+
 export const VIEWPORT = Object.freeze({ width: 960, height: 640 });
 export const KEYS = Object.freeze([
   'Enter', 'Tab', 'Backspace', 'Delete', 'Escape', 'Space', 'Shift+Tab', 'ControlOrMeta+A',
@@ -39,20 +41,26 @@ export function browserPolicy(origins, fixtures) {
 
   // Playwright only routes the first request of an HTTP redirect chain. Apply
   // the same policy to Chromium's network stack, including loopback redirects.
-  // Only listed scheme/host/port triples connect directly. Everything else
-  // points to a proxy that cannot resolve. No proxy process or socket is opened.
-  const direct = ['<-loopback>'];
-  for (const value of allowed) {
-    const url = new URL(value);
-    direct.push(value + (url.port ? '' : url.protocol === 'https:' ? ':443' : ':80'));
+  async function network() {
+    const args = ['--force-webrtc-ip-handling-policy=disable_non_proxied_udp', '--disable-quic'];
+    const direct = ['<-loopback>'];
+    const tunnels = new Set();
+    const upstream = process.env.SPAREMOUSE_HTTPS_PROXY;
+    for (const value of allowed) {
+      const url = new URL(value);
+      const https = url.protocol === 'https:';
+      const authority = url.hostname + ':' + (url.port || (https ? '443' : '80'));
+      if (https && upstream !== undefined) tunnels.add(authority);
+      else direct.push(url.protocol + '//' + authority);
+    }
+    if (tunnels.size) return { args, ...await createProxy(upstream, tunnels, direct.join(',')) };
+    // Without an explicit proxy there is no listener. Only exact bypass rules
+    // allow connections. Everything else points to a proxy that cannot resolve.
+    args.push('--proxy-server=http://blocked.invalid:1',
+      '--host-resolver-rules=MAP blocked.invalid ~NOTFOUND',
+      '--proxy-bypass-list=' + direct.join(';'));
+    return { args };
   }
-  const args = [
-    '--proxy-server=http://blocked.invalid:1',
-    '--host-resolver-rules=MAP blocked.invalid ~NOTFOUND',
-    '--proxy-bypass-list=' + direct.join(';'),
-    '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
-    '--disable-quic',
-  ];
 
   function check(value) {
     const url = webURL(value);
@@ -81,5 +89,5 @@ export function browserPolicy(origins, fixtures) {
     });
   }
 
-  return { args, check, install, offline: allowed.size === 0 };
+  return { network, check, install, offline: allowed.size === 0 };
 }

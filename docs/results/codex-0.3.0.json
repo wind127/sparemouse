@@ -1,0 +1,99 @@
+{
+  "version": "0.3.0",
+  "stage": "development",
+  "date": "2026-12-16T10:15:42.800Z",
+  "node": "v22.17.1",
+  "platform": "win32",
+  "arch": "x64",
+  "scenario": "Two Codex agents in independent contexts, each choosing tools and actions from MCP snapshots. One offline Kitpick browser per agent. One run.",
+  "transport": "Local test relay to two official MCP SDK stdio clients and the SpareMouse team queue",
+  "checks": "Task results checked against the last explicit browser_inspect before each task_finish. Interval boundaries are Unix milliseconds. No model speed benchmark.",
+  "claimOverlapMs": 31989,
+  "isolated": true,
+  "counts": {
+    "Scout": {
+      "calls": {
+        "task_next": 1,
+        "browser_inspect": 2,
+        "browser_step": 4,
+        "task_finish": 1
+      },
+      "errors": 0
+    },
+    "Editor": {
+      "calls": {
+        "task_next": 2,
+        "browser_inspect": 4,
+        "browser_step": 4,
+        "task_finish": 2
+      },
+      "errors": 0
+    }
+  },
+  "tasks": [
+    {
+      "name": "Scout",
+      "category": "Design",
+      "state": "done",
+      "startedAt": 1797416142800,
+      "claimedAt": 1797416181455,
+      "finishedAt": 1797416226442,
+      "endedAt": 1797416226477,
+      "durationMs": 83677,
+      "revision": 11,
+      "result": "Glyph|6|绘制 SVG 图标",
+      "matches": true,
+      "rowCount": 1,
+      "row": {
+        "tool": "Glyph",
+        "price": "6",
+        "note": "绘制 SVG 图标"
+      }
+    },
+    {
+      "name": "Editor",
+      "category": "Code",
+      "state": "done",
+      "startedAt": 1797416142804,
+      "claimedAt": 1797416189468,
+      "finishedAt": 1797416221457,
+      "endedAt": 1797416221754,
+      "durationMs": 78950,
+      "revision": 9,
+      "result": "Branch|8|审查代码变更",
+      "matches": true,
+      "rowCount": 1,
+      "row": {
+        "tool": "Branch",
+        "price": "8",
+        "note": "审查代码变更"
+      }
+    },
+    {
+      "name": "Editor",
+      "category": "Combined",
+      "state": "done",
+      "startedAt": 1797416226477,
+      "claimedAt": 1797416227666,
+      "finishedAt": 1797416253313,
+      "endedAt": 1797416253626,
+      "durationMs": 27149,
+      "revision": 15,
+      "result": "Glyph 月费 6 美元，Branch 月费 8 美元，月费合计 14 美元。",
+      "matches": true,
+      "rowCount": 1,
+      "row": {
+        "tool": "Branch",
+        "price": "8",
+        "note": "Glyph 月费 6 美元，Branch 月费 8 美元，月费合计 14 美元。"
+      }
+    }
+  ],
+  "done": true,
+  "reason": "stop",
+  "independentInputs": true,
+  "exactHandoff": true,
+  "overlapMs": 78950,
+  "combinedField": true,
+  "registryCleared": true
+}

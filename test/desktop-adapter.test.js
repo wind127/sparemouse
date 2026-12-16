@@ -31,21 +31,24 @@ function fakeDocker(t, options = {}) {
     if (args[0] === 'context' || args[2] === 'container') {
       queueMicrotask(() => {
         if (options.absent) return proc.emit('error', Object.assign(new Error(), { code: 'ENOENT' }));
+        if (args[3] === 'rm' && options.removalFails) return proc.exit(1);
         proc.stdout.end((args[0] === 'context' ? options.host ?? endpoint : options.owned ?? '') + '\n');
         proc.exit(0);
       });
       return proc;
     }
     worker = proc;
-    if (options.failure) {
+    const failure = options.missingCurrent && args.at(-1) === 'sparemouse-desktop:0.3.0'
+      ? 'Error response from daemon: No such image: sparemouse-desktop:0.3.0' : options.failure;
+    if (failure) {
       queueMicrotask(() => {
-        proc.stderr.write(options.failure);
+        proc.stderr.write(failure);
         proc.exit(125);
       });
     }
     proc.stdin.on('finish', () => proc.exit(0));
     proc.stdin.on('data', bytes => {
-      if (options.failure) return;
+      if (failure) return;
       const { id, action } = JSON.parse(bytes.toString());
       assert.equal(id, actions.length + 1);
       actions.push(action);
@@ -80,7 +83,7 @@ test('desktop pins the local daemon, enforces the fixed sandbox and exchanges UT
     '--label', 'io.sparemouse.session=' + name.slice('sparemouse-'.length), '--log-driver=none',
     '--network=none', '--read-only', '--cap-drop=ALL', '--security-opt=no-new-privileges',
     '--pids-limit=256', '--memory=1g', '--cpus=2', '--tmpfs', '/tmp:rw,nosuid,nodev,size=256m,mode=1777',
-    '--shm-size=128m', '--user', '10001:10001', 'sparemouse-desktop:0.2.0',
+    '--shm-size=128m', '--user', '10001:10001', 'sparemouse-desktop:0.3.0',
   ]);
   assert.equal(desk.name, 'Linux desktop');
   assert.deepEqual(urls, ['desktop://linux/']);
@@ -102,6 +105,23 @@ test('desktop pins the local daemon, enforces the fixed sandbox and exchanges UT
   assert.equal(fake.worker.exitCode, 0);
   assert.equal(fake.commands.length, 2);
   await assert.rejects(desk.observe(), /closed/);
+});
+
+test('a missing 0.3 image allows a local 0.2 desktop without pulling or repeating any user action', async t => {
+  const fake = fakeDocker(t, { missingCurrent: true });
+  const desk = await createDesktop();
+  t.after(desk.close);
+  assert.deepEqual(fake.commands.slice(1).map(cmd => cmd.at(-1)), [
+    'sparemouse-desktop:0.3.0', 'sparemouse-desktop:0.2.0'
+  ]);
+  assert.ok(fake.commands.slice(1).every(cmd => cmd.includes('--pull=never')));
+  assert.deepEqual(fake.actions, [{ type: 'observe' }]);
+});
+
+test('a daemon error must not launch an older image', async t => {
+  const fake = fakeDocker(t, { failure: 'permission denied while accessing sparemouse-desktop:0.3.0' });
+  await assert.rejects(createDesktop(), /daemon access/);
+  assert.equal(fake.commands.length, 2);
 });
 
 test('the operator file and unsupported actions are inaccessible via either input route', async t => {
@@ -171,6 +191,29 @@ test('sheet export gets up to ten seconds to return', async t => {
   await assert.rejects(expired, /timed out/);
 });
 
+test('paste and save wait for GTK without extending the deadline for ordinary keys', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let reply;
+  fakeDocker(t, { respond(action, send) {
+    if (!['type', 'press'].includes(action.type)) return false;
+    reply = send;
+    return true;
+  } });
+  const desk = await createDesktop();
+  t.after(desk.close);
+  for (const action of [{ type: 'type', text: '便笺' }, { type: 'press', key: 'ControlOrMeta+S' }]) {
+    const completed = desk.act(action);
+    await setImmediate();
+    t.mock.timers.tick(8000);
+    reply({ result: null });
+    await completed;
+  }
+  const expired = desk.act({ type: 'type', text: 'never replay' });
+  await setImmediate();
+  t.mock.timers.tick(10001);
+  await assert.rejects(expired, /timed out/);
+});
+
 test('abort waits for dispatched input to finish and skips undelivered work', async t => {
   const started = Promise.withResolvers();
   const fake = fakeDocker(t, {
@@ -228,7 +271,7 @@ test('frame polling keeps one request outstanding and skips unchanged JPEGs', as
 test('missing Docker, absent image and non-local endpoints fail before a workspace opens', async t => {
   for (const [options, expected] of [
     [{ absent: true }, /Docker CLI not found/],
-    [{ failure: 'Error response from daemon: No such image: sparemouse-desktop:0.2.0' }, /Local image .* missing/],
+    [{ missingCurrent: true, failure: 'Error response from daemon: No such image: sparemouse-desktop:0.2.0' }, /Local image .* missing/],
     [{ failure: 'Cannot connect to the Docker daemon' }, /daemon access/],
     [{ host: 'tcp://example.test:2376' }, /local Docker context/],
     [{ host: 'ssh://example.test' }, /local Docker context/],
@@ -273,6 +316,22 @@ test('worker errors stay local to one request, but a mismatched response closes 
   await assert.rejects(desk.input({ type: 'point', x: 0, y: 0 }), /Invalid desktop worker response/);
   await assert.rejects(desk.observe(), /closed/);
 });
+
+for (const gone of [true, false]) {
+  test('recheck after failed removal when the container ' + (gone ? 'auto-removed' : 'remains'), async t => {
+    let checks = 0;
+    const fake = fakeDocker(t, {
+      removalFails: true,
+      get owned() { return ++checks === 1 || !gone ? 'f'.repeat(64) : ''; },
+    });
+    const desk = await createDesktop();
+    fake.worker.exit(137);
+    if (gone) await desk.close();
+    else await assert.rejects(desk.close(), /Docker command failed/);
+    assert.equal(checks, 2);
+    assert.equal(fake.commands.filter(args => args[3] === 'rm').length, 1);
+  });
+}
 
 test('ambiguous container discovery never triggers removal', async t => {
   const fake = fakeDocker(t, { owned: 'a'.repeat(64) + '\n' + 'b'.repeat(64) });

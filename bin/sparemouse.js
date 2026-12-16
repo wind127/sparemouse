@@ -10,6 +10,8 @@ const usage = [
   '  sparemouse mcp [--allow ORIGIN]  Serve one agent over stdio (repeat --allow)',
   '  sparemouse mcp --name "QA"       Name this agent for the workspace board',
   '  sparemouse mcp --desktop         Use a local Linux desktop image (requires Docker)',
+  '  sparemouse mcp --worker --name QA  Accept assignments from a local team queue',
+  '  sparemouse team [--jobs 2]       Schedule tasks in 1 to 4 parallel slots',
   '  sparemouse watch                 List private viewer links for running agents',
   '  sparemouse board                 Monitor multiple MCP workspaces together',
   '  sparemouse collect URL [URL...]  Write a source sheet to stdout as CSV',
@@ -24,7 +26,13 @@ function permissions(args) {
   const origins = new Set();
   let name = '';
   let desktop = false;
+  let worker = false;
   for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--worker') {
+      if (worker) throw new Error('Use --worker once.');
+      worker = true;
+      continue;
+    }
     if (args[i] === '--desktop') {
       if (desktop) throw new Error('Use --desktop once.');
       desktop = true;
@@ -46,13 +54,19 @@ function permissions(args) {
     }
   }
   if (desktop && origins.size) throw new Error('The Linux desktop is offline. Remove --allow.');
-  return { pages: [...origins], name, desktop };
+  return { pages: [...origins], name, desktop, worker };
 }
 
 async function main([command = 'demo', ...args]) {
   if (['--version', '-v'].includes(command)) return console.log(pkg.version);
   if (['--help', '-h', 'help'].includes(command)) return console.log(usage);
-  if (args.length && !['mcp', 'collect'].includes(command)) throw new Error(usage);
+  if (command === 'team' && args.length === 1 && ['--help', '-h'].includes(args[0])) {
+    return console.log('SpareMouse ' + pkg.version + '   Team queue\n\n' +
+      '  sparemouse team [--jobs 1..4]  Default 2. Follow the private terminal link.\n' +
+      '  sparemouse mcp --worker --name Scout  Register an opt-in worker in your MCP client.\n\n' +
+      'Save results before stopping. Hold queue pauses new starts only.');
+  }
+  if (args.length && !['mcp', 'collect', 'team'].includes(command)) throw new Error(usage);
   if (command === 'watch') {
     const active = await running();
     if (!active.length) console.log('No active MCP workspace. Connect your agent first.');
@@ -61,7 +75,7 @@ async function main([command = 'demo', ...args]) {
     }
     return;
   }
-  if (!['demo', 'doctor', 'collect', 'mcp', 'board'].includes(command)) throw new Error(usage);
+  if (!['demo', 'doctor', 'collect', 'mcp', 'board', 'team'].includes(command)) throw new Error(usage);
   if (process.env.SPAREMOUSE_NO_SANDBOX === '1') console.error('Warning: Chromium sandbox explicitly disabled.');
   if (command === 'collect') {
     const { sources, collect, csv } = await import('../src/sheet.js');
@@ -81,8 +95,13 @@ async function main([command = 'demo', ...args]) {
   }
   const { startDesk } = await import('../src/server.js');
   const isMcp = command === 'mcp';
-  const options = isMcp ? { kind: 'mcp', ...permissions(args) } : { kind: command === 'board' ? 'board' : 'demo' };
-  const { url, desk, close } = await startDesk(options);
+  if (command === 'team' && args.length && (args.length !== 2 || args[0] !== '--jobs' || !/^[1-4]$/.test(args[1]))) {
+    throw new Error('Use team --jobs with a number from 1 to 4.');
+  }
+  const options = isMcp ? { kind: 'mcp', ...permissions(args) }
+    : command === 'team' ? { kind: 'team', jobs: Number(args[1] || 2) }
+    : { kind: command === 'board' ? 'board' : 'demo' };
+  const { url, desk, inbox, close } = await startDesk(options);
   let dispose, stopping;
   const stop = () => stopping ??= (async () => {
     await dispose?.();
@@ -99,9 +118,12 @@ async function main([command = 'demo', ...args]) {
       await stop();
     } else if (isMcp) {
       const { serveMcp } = await import('../src/mcp.js');
-      dispose = await advertise(url, desk.session.id, options.name);
+      dispose = await advertise(url, desk.session.id, options.name, options.worker);
       console.error('SpareMouse is ready. Run sparemouse watch in a terminal for your private link.');
-      await serveMcp(desk.session, stop);
+      await serveMcp(desk.session, stop, inbox);
+    } else if (command === 'team') {
+      console.log('\n  SpareMouse   Team queue · ' + options.jobs + ' slots\n\n  Private operator link\n  ' + url +
+        '\n\n  Save results before pressing Ctrl+C. The queue lives in memory.\n');
     } else if (command === 'board') {
       console.log('\n  SpareMouse   Workspace board\n\n  Private link for all local agents\n  ' + url + '\n\n  Press Ctrl+C to close this board.\n');
     } else {

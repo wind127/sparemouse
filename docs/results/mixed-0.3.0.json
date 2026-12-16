@@ -1,0 +1,53 @@
+{
+  "version": "0.3.0",
+  "node": "v24.24.0",
+  "startedUtc": "2026-12-16T09:24:26.466Z",
+  "ok": true,
+  "checks": [
+    "versioned SDK workers, authenticated team, one offline container",
+    "parallel edits and exact browser-to-desktop task result",
+    "operator-only exact UTF-8 Notes.txt with a human edit",
+    "Gnumeric recalculation from 18 to 27 and exact BOM/CRLF CSV",
+    "two takeovers, hidden previews, denied stale results and fresh claims",
+    "exact desktop-to-browser result, rejected duplicate and four acknowledged completions",
+    "clean clients, no viewer credential or cross-worker marker in checked replies, zero containers"
+  ],
+  "artifacts": {
+    "Notes.txt": {
+      "bytes": 103,
+      "sha256": "2d0d67634aa5bb9b0d8b763c94e40564e9fe4bbb264ebb7dc6b79538ba363300"
+    },
+    "notes.jpg": {
+      "bytes": 29300,
+      "sha256": "17d239296f53c896de65eb117df8fd4607fc9b924650726dfb4d81eb11e32965"
+    },
+    "Sheet.csv": {
+      "bytes": 63,
+      "sha256": "70766418a2c1f471cb49104dcb1b097eb06ac9972ad9aa5c7f968f71617d77ce"
+    },
+    "sheet.jpg": {
+      "bytes": 96166,
+      "sha256": "9ccc78b4e00c2bd01c697db22bac58065c8c49ef99b1850238997b96dd2b1442"
+    },
+    "browser.jpg": {
+      "bytes": 53156,
+      "sha256": "1fcd44c22f7ed18ed6e0523b5715f6921cf56c9044aa3972901c40532ccd6b1f"
+    }
+  },
+  "container": {
+    "image": "sparemouse-desktop:0.2.0",
+    "network": "none",
+    "readOnly": true,
+    "user": "10001:10001",
+    "autoRemove": true
+  },
+  "formula": {
+    "cell": "D2",
+    "expression": "=B2*C2",
+    "price": 9,
+    "before": 18,
+    "after": 27
+  },
+  "completed": 4,
+  "durationMs": 18994
+}

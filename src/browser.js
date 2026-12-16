@@ -2,8 +2,9 @@ import { chromium } from 'playwright-core';
 import { browserPolicy, KEYS, REF, VIEWPORT } from './browser-policy.js';
 
 const JPEG = { type: 'jpeg', quality: 80, scale: 'css' };
+const NAVIGATION_TIMEOUT = 15_000;
 
-async function launch(args) {
+async function launch({ args, proxy }) {
   const executablePath = process.env.SPAREMOUSE_EXECUTABLE_PATH;
   const candidates = executablePath ? [['Custom Chromium', { executablePath }]] : [
     ['Playwright Chromium', {}],
@@ -14,7 +15,7 @@ async function launch(args) {
   for (const [name, options] of candidates) {
     try {
       const browser = await chromium.launch({
-        ...options, args, headless: true, timeout: 15_000,
+        ...options, args, proxy, headless: true, timeout: 15_000,
         chromiumSandbox: process.env.SPAREMOUSE_NO_SANDBOX !== '1',
       });
       return { browser, name };
@@ -48,8 +49,8 @@ export async function createBrowser({
   origins = [], fixtures = {}, onFrame, onPointer, onLocation, onCrash,
 } = {}) {
   const policy = browserPolicy(origins, fixtures);
-  const { browser, name } = await launch(policy.args);
-  let context, page, cdp, closing, lastFrameUrl;
+  const network = await policy.network();
+  let browser, name, context, page, cdp, closing, lastFrameUrl;
   let crashed = false;
 
   function crash(message) {
@@ -63,7 +64,7 @@ export async function createBrowser({
       try {
         await context?.close();
       } finally {
-        await browser.close();
+        await Promise.all([browser?.close(), network.close?.()]);
       }
     })();
     return closing;
@@ -76,12 +77,13 @@ export async function createBrowser({
   }
 
   try {
+    ({ browser, name } = await launch(network));
     context = await browser.newContext({
       viewport: VIEWPORT, deviceScaleFactor: 1, acceptDownloads: false,
       serviceWorkers: 'block', offline: policy.offline, permissions: [],
     });
     context.setDefaultTimeout(5_000);
-    context.setDefaultNavigationTimeout(15_000);
+    context.setDefaultNavigationTimeout(NAVIGATION_TIMEOUT);
     page = await context.newPage();
     cdp = await context.newCDPSession(page);
     context.on('page', popup => popup.close().catch(() => {}));
@@ -89,7 +91,10 @@ export async function createBrowser({
     page.on('framenavigated', frame => {
       if (frame === page.mainFrame()) onLocation?.(frame.url());
     });
-    browser.once('disconnected', () => crash('Browser disconnected.'));
+    browser.once('disconnected', () => {
+      void network.close?.();
+      crash('Browser disconnected.');
+    });
     page.once('close', () => crash('The browser tab closed unexpectedly.'));
     page.once('crash', () => crash('The browser tab crashed.'));
     if (onFrame) {
@@ -163,21 +168,25 @@ export async function createBrowser({
   }
 
   async function navigate(target, signal) {
-    let response;
+    let response, failedCommit = false;
     function capture(res) {
       if (res.request().isNavigationRequest() && res.frame() === page.mainFrame()) response = res;
     }
+    function committed(frame) {
+      if (frame === page.mainFrame() && frame.url() === 'chrome-error://chromewebdata/') failedCommit = true;
+      return failedCommit;
+    }
+    page.on('framenavigated', committed);
     page.on('response', capture);
     try {
       response = await page.goto(target, { waitUntil: 'domcontentloaded', signal });
     } catch (error) {
       signal?.throwIfAborted();
       // Chromium rejects a failed navigation before its internal error page
-      // commits. Let it settle, or that commit can cancel the next goto.
-      if (error.message.includes('net::ERR_')) {
-        await page.waitForURL('chrome-error://chromewebdata/**', {
-          waitUntil: 'commit', timeout: 1000, signal,
-        }).catch(() => {});
+      // commits. Wait for this navigation's event even after a prior failure
+      // left us at the same error URL. A late commit can cancel the next goto.
+      if (!failedCommit && error.message.includes('net::ERR_')) {
+        await page.waitForEvent('framenavigated', { predicate: committed, timeout: 1000, signal }).catch(() => {});
       }
       signal?.throwIfAborted();
       // Branded browsers may render a browser error page for an empty 4xx/5xx.
@@ -186,6 +195,7 @@ export async function createBrowser({
       }
       throw error;
     } finally {
+      page.off('framenavigated', committed);
       page.off('response', capture);
     }
     const title = await page.title();
@@ -238,6 +248,18 @@ export async function createBrowser({
       // replace the page after the operator takes over (including link clicks).
       if (signal?.aborted || error.name === 'TimeoutError') {
         await cdp.send('Page.stopLoading').catch(() => {});
+      }
+      if (!signal?.aborted && action.type === 'goto') {
+        const code = error.message.match(/net::(ERR_[A-Z0-9_]+)/)?.[1];
+        const timeout = error.name === 'TimeoutError' || code?.endsWith('TIMED_OUT');
+        if (timeout || (network.proxy && code)) {
+          const reason = error.name === 'TimeoutError' ? 'Navigation timed out after ' + NAVIGATION_TIMEOUT / 1000 + ' seconds'
+            : timeout ? 'Navigation timed out' : 'Navigation failed';
+          let hint = 'Check connectivity and the allowed origins, including redirects.';
+          if (network.proxy) hint += ' Check your trusted local HTTPS proxy.';
+          else if (/^https:/i.test(action.url)) hint += ' If a proxy is required, set SPAREMOUSE_HTTPS_PROXY.';
+          error.message = reason + (code ? ' (' + code + ')' : '') + '. ' + hint;
+        }
       }
       throw error;
     }

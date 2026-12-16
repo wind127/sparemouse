@@ -18,7 +18,16 @@ export async function viewer() {
 export async function connect(browser, url, viewport = { width: 1280, height: 800 }, locale = 'en-US') {
   const page = await browser.newPage({ viewport, locale });
   page.setDefaultTimeout(15_000);
-  await page.goto(url);
-  await page.waitForFunction(() => document.querySelector('#live').naturalWidth === 960);
-  return page;
+  try {
+    // The first streamed frame is the readiness signal. Don't wait for unrelated assets.
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.waitForFunction(() => document.querySelector('#live')?.naturalWidth === 960);
+    return page;
+  } catch (error) {
+    await page.close().catch(() => {});
+    // A Playwright navigation error can include the full, private URL in its call log.
+    throw new Error(error?.name === 'TimeoutError'
+      ? 'Timed out opening the viewer or waiting for its first frame.'
+      : 'Could not open the viewer or receive its first frame.');
+  }
 }

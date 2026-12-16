@@ -23,6 +23,8 @@ Node 22.13 or later is required. SpareMouse tries the matching Playwright headle
 | [src/desk.js](src/desk.js) and [server](src/server.js) | Browser lifetime and the authenticated local viewer |
 | [src/mcp.js](src/mcp.js) | Official SDK stdio server and tool schemas |
 | [src/discovery.js](src/discovery.js) | Operator-only links and multi-session previews |
+| [src/team.js](src/team.js), [worker discovery](src/team-workers.js) and [inbox](src/worker.js) | Queue limits, assignments, expiry and handoff |
+| [src/proxy.js](src/proxy.js) | Optional loopback CONNECT filter |
 | [src/desktop.js](src/desktop.js) and [desktop](desktop) | Optional local Docker lifecycle, X11 worker, native input and saved-file export |
 | [web](web) | Scratchpad, viewer, task controls and board |
 | [demo](demo) and [src/sheet.js](src/sheet.js) | Offline example and link-sheet recipe |
@@ -33,6 +35,7 @@ Node 22.13 or later is required. SpareMouse tries the matching Playwright headle
 npm test
 npm run eval -- --runs 1 --pace 0.15
 npm run eval -- --runs 10 --json trials.json
+npm run eval:team -- --runs 3
 npm pack --dry-run
 ```
 
@@ -41,11 +44,13 @@ The tests use disposable headless browsers, in-memory fixtures and loopback serv
 To exercise the optional desktop, use a Linux host with a local Docker daemon, a browser and the project dependencies. Run the tests without other SpareMouse containers starting in parallel, so the cleanup check can identify its own session.
 
 ```sh
-docker build -t sparemouse-desktop:0.2.0 ./desktop
+docker build -t sparemouse-desktop:0.3.0 ./desktop
 npm run test:desktop
 ```
 
 The desktop tests open real native apps. They save public fixture screenshots under `.work`. The Linux job uploads only the named test captures. The standard `npm test` suite checks the adapter without requiring Docker.
+
+For the queue recording, run `node scripts/capture-team.js` and `node scripts/capture-team.js zh-CN`. Use the same FFmpeg setup as the single-workspace recording.
 
 Use `node scripts/capture.js` to record the actual demo with automated typing. It needs FFmpeg on PATH or a path in `FFMPEG`. Captures are saved to a fresh subdirectory of `.work`. Review both the first frame and the final table before updating the README.
 

@@ -6,6 +6,7 @@ import io
 import json
 import os
 from pathlib import Path
+import select
 import stat
 import subprocess
 import sys
@@ -20,6 +21,7 @@ MAX_LINE = 256 * 1024
 MAX_FILE = 1024 * 1024
 NOTES = Path("/tmp/SpareMouse/Notes.txt")
 SHEET = NOTES.with_name("Sheet.gnumeric")
+TEMPLATE = Path("/opt/sparemouse/templates") / SHEET.name
 APPS = {
     "e1": ("/usr/bin/mousepad", "--disable-server", "--encoding=UTF-8", str(NOTES)),
     "e2": ("/usr/bin/gnumeric", "--no-splash", str(SHEET)),
@@ -56,12 +58,6 @@ def wait_for(check, seconds, message):
 def run(*args, data=b""):
     subprocess.run(args, input=data, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                    check=True, timeout=1.5)
-
-
-def keypress(key):
-    run("/usr/bin/xdotool", "key", "--clearmodifiers", key)
-    # The X server queues events. Give GTK time to finish paste/save before the next action.
-    time.sleep(0.08 if key in ("ctrl+v", "ctrl+s", "alt+Tab") else 0.02)
 
 
 def integer(value, low, high):
@@ -119,24 +115,39 @@ def conversion_limits():
     resource.setrlimit(resource.RLIMIT_AS, (768 * 1024 * 1024,) * 2)
 
 
-def convert(*args):
+def convert(*args, timeout=6, env=None):
     try:
-        subprocess.run(("/usr/bin/ssconvert", *args), check=True, timeout=3,
+        subprocess.run(("/usr/bin/ssconvert", *args), check=True, timeout=timeout, env=env,
                        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                        preexec_fn=conversion_limits)
     except (OSError, subprocess.SubprocessError):
         raise DesktopError("Could not convert the spreadsheet within the desktop limits.") from None
 
 
-def create_sheet(directory):
-    # Import an empty TSV once so Gnumeric can save its native format without a dialog.
+def build_template():
+    # Only the image build imports this fixed empty TSV. No desktop session exists yet.
+    os.umask(0o077)
     with tempfile.TemporaryDirectory(dir="/tmp") as temp:
+        env = {"HOME": temp, "XDG_RUNTIME_DIR": temp, "PATH": "/usr/bin:/bin", "LANG": "C.UTF-8",
+               "GSETTINGS_BACKEND": "memory", "GIO_USE_VFS": "local", "NO_AT_BRIDGE": "1"}
         source = Path(temp) / "Sheet1.tsv"
         source.write_bytes(b"\t\n\t\n")
         output = Path(temp) / SHEET.name
-        convert("-I", "Gnumeric_stf:stf_csvtab", source, output)
+        convert("-I", "Gnumeric_stf:stf_csvtab", source, output, timeout=60, env=env)
         data = saved_file(output)
-    fd = os.open(SHEET.name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory)
+    if not data:
+        raise DesktopError("The workbook template is empty.")
+    with TEMPLATE.open("xb") as file:
+        file.write(data)
+        os.fchmod(file.fileno(), 0o400)
+    TEMPLATE.parent.chmod(0o500)
+
+
+def create_sheet(directory):
+    # Each desktop gets its own writable file. Never open the image template in Gnumeric.
+    data = saved_file(TEMPLATE)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+    fd = os.open(SHEET.name, flags, 0o600, dir_fd=directory)
     with os.fdopen(fd, "wb") as file:
         file.write(data)
 
@@ -204,12 +215,15 @@ class Desktop:
             except (error.DisplayConnectionError, OSError):
                 return None
 
-        self.display = wait_for(connect, 5, "Could not start the virtual display.")
+        self.display = wait_for(connect, 10, "Could not start the virtual display.")
         self.root = self.display.screen().root
         self.launch("/usr/bin/openbox", "--sm-disable")
-        wait_for(lambda: self.window_id(self.root, "_NET_SUPPORTING_WM_CHECK"), 4,
+        wait_for(lambda: self.window_id(self.root, "_NET_SUPPORTING_WM_CHECK"), 8,
                  "Could not start the window manager.")
         self.activate("e1")
+        # The first window may have been mapped before its editor received focus.
+        # This is the new, empty document only. Never reposition a user's caret on refocus.
+        pointer({"type": "point", "x": 320, "y": 220})
 
     def close(self):
         for child in reversed(self.children):
@@ -234,10 +248,62 @@ class Desktop:
     def window(self, xid):
         return self.display.create_resource_object("window", xid)
 
-    def title(self):
-        xid = self.window_id(self.root, "_NET_ACTIVE_WINDOW")
+    def title(self, xid=None):
+        if xid is None:
+            xid = self.window_id(self.root, "_NET_ACTIVE_WINDOW")
         raw = self.prop(self.window(xid), "_NET_WM_NAME") if xid else None
         return " ".join(raw[:1024].decode("utf-8", "replace").split())[:256] if raw else "Desktop"
+
+    def sync_window(self, xid, seconds):
+        # An X server round trip alone says nothing about the GTK application's
+        # event queue. Wait for a matching EWMH reply from the target window.
+        from Xlib import X, protocol
+
+        if not xid:
+            return
+        window = self.window(xid)
+        protocols = self.display.intern_atom("WM_PROTOCOLS")
+        ping = self.display.intern_atom("_NET_WM_PING")
+        if ping not in self.prop(window, "WM_PROTOCOLS"):
+            time.sleep(0.08)
+            return  # Some dialogs don't implement this optional protocol.
+        stamp = (time.monotonic_ns() // 1_000_000) & 0xffffffff or 1
+        self.root.change_attributes(event_mask=X.SubstructureNotifyMask)
+        try:
+            window.send_event(protocol.event.ClientMessage(
+                window=xid, client_type=protocols, data=(32, [ping, stamp, xid, 0, 0])))
+            self.display.flush()
+            deadline = time.monotonic() + seconds
+            while time.monotonic() < deadline:
+                while self.display.pending_events() and time.monotonic() < deadline:
+                    reply = self.display.next_event()
+                    if (reply.type == X.ClientMessage and reply.client_type == protocols
+                            and reply.data[0] == 32 and list(reply.data[1][:3]) == [ping, stamp, xid]):
+                        return
+                if self.window_id(self.root, "_NET_ACTIVE_WINDOW") != xid:
+                    return  # The key may itself have switched windows.
+                select.select([self.display], [], [], min(0.05, max(0, deadline - time.monotonic())))
+            raise DesktopError("The application stopped responding. Inspect it before retrying.")
+        finally:
+            self.root.change_attributes(event_mask=X.NoEventMask)
+            self.display.flush()
+
+    def keypress(self, key):
+        xid = self.window_id(self.root, "_NET_ACTIVE_WINDOW")
+        if key == "ctrl+s":
+            self.sync_window(xid, 2)
+        run("/usr/bin/xdotool", "key", "--clearmodifiers", key)
+        if key == "alt+Tab":
+            time.sleep(0.08)
+            return
+        self.sync_window(xid, 2)
+        # Clipboard conversion and disk writes can finish after the key event.
+        if key == "ctrl+v":
+            time.sleep(0.08)
+            self.sync_window(xid, 2)
+        elif key == "ctrl+s":
+            wait_for(lambda: "*" not in self.title(xid), 3,
+                     "Save still pending. Inspect the application before exporting.")
 
     def activate(self, ref):
         if not isinstance(ref, str) or ref not in APPS:
@@ -245,7 +311,8 @@ class Desktop:
         app = self.apps.get(ref)
         if ref == "e2" and app is None:
             create_sheet(self.directory)
-        if app is None or app.poll() is not None:
+        launching = app is None or app.poll() is not None
+        if launching:
             app = self.apps[ref] = self.launch(*APPS[ref])
 
         def find_window():
@@ -256,13 +323,13 @@ class Desktop:
                 if self.window_id(window, "_NET_WM_PID") == app.pid:
                     return xid
 
-        xid = wait_for(find_window, 6, "Could not find the application window.")
+        xid = wait_for(find_window, 14 if launching else 4, "Could not find the application window.")
         if ref != "e3":
             run("/usr/bin/wmctrl", "-i", "-r", hex(xid), "-b", "add,maximized_vert,maximized_horz")
         run("/usr/bin/wmctrl", "-i", "-a", hex(xid))
-        wait_for(lambda: self.window_id(self.root, "_NET_ACTIVE_WINDOW") == xid, 1.5,
+        wait_for(lambda: self.window_id(self.root, "_NET_ACTIVE_WINDOW") == xid, 3,
                  "Could not focus the application window.")
-        time.sleep(0.12)
+        self.sync_window(xid, 3)
 
     def frame(self):
         from Xlib import X
@@ -294,12 +361,12 @@ class Desktop:
             if text:
                 # xclip owns only this container's X11 clipboard. Text never enters argv.
                 run("/usr/bin/xclip", "-in", "-selection", "clipboard", data=text.encode("utf-8"))
-                keypress("ctrl+v")
+                self.keypress("ctrl+v")
         elif kind == "press":
             key = action.get("key")
             if not isinstance(key, str) or key not in KEYS:
                 raise DesktopError("Unsupported desktop key.")
-            keypress(KEYS[key])
+            self.keypress(KEYS[key])
         else:
             raise DesktopError("Unsupported desktop action.")
 
@@ -349,4 +416,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--build-template"]:
+        build_template()
+    else:
+        main()

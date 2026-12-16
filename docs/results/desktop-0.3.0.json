@@ -1,0 +1,157 @@
+{
+  "baseImageId": "sha256:c955e7acbfcbb0eb0efc6a76f0c0e497b9b2b09d0c947ecde589dbc7032498a3",
+  "cancelled": 0,
+  "containersAfter": 0,
+  "desktopImage": "sparemouse-desktop:0.3.0",
+  "fail": 0,
+  "imageId": "sha256:d096d6a6c6a2c82303bfeab96503d1959379d988ffc6c49b6d6efe08a9e05d61",
+  "mixedTasks": 4,
+  "observedStarts": 5,
+  "ok": true,
+  "pass": 4,
+  "skipped": 0,
+  "tests": 4,
+  "todo": 0,
+  "version": "0.3.0",
+  "environment": {
+    "host": "Windows x64",
+    "guest": "Debian 13.8",
+    "vcpus": 2,
+    "ramMiB": 1072,
+    "node": "v24.24.0",
+    "network": "offline",
+    "imageBuild": "Reused the verified 0.2.0 dependency layers, then rebuilt the 0.3.0 runtime locally."
+  },
+  "verification": {
+    "tests": [
+      "the viewer downloads saved notes and a spreadsheet from the private desktop",
+      "Linux desktop saves bilingual notes and a Gnumeric sheet across control handoffs",
+      "a Chromium and a native desktop keep independent input, control and lifetimes",
+      "a team sends an explicit quote to Linux and returns only its approval to the browser"
+    ],
+    "sourceSha256": {
+      "desktop/worker.py": "4e0e57b250bf5d03992f8c1af8294f0f05c397f498cdafd85368b522dae4136c",
+      "desktop/Dockerfile": "6d57fa36ae773ef936e0f7032e6e73a9c06f1eca1b18686844682fd1889140b9",
+      "src/desktop.js": "ba4d06d57a7b93783bdd1dfd35ed836e90fb66bb228279ccdcab9e575d1d81cb",
+      "test/team-mixed.integration.js": "459ee240277978b1ea2290298e75c456a8c3120a4b90661ad7f96ad4422144c9",
+      "test/desktop-viewer.integration.js": "2facdcc4b5e8e4514d8242d8dedf610826932712c9c8feda666051fe9d4e8e6c",
+      "scripts/viewer.js": "4a71d3573f893937bca938887bedb171720adaa803aec260cb6ec455dc5b01b9"
+    },
+    "oomKills": 0
+  },
+  "separateHandoff": {
+    "version": "0.3.0",
+    "node": "v24.24.0",
+    "startedUtc": "2026-12-16T10:21:45.212Z",
+    "ok": true,
+    "checks": [
+      "versioned SDK workers, authenticated team, one offline container",
+      "parallel edits and exact browser-to-desktop task result",
+      "operator-only exact UTF-8 Notes.txt with a human edit",
+      "Gnumeric recalculation from 18 to 27 and exact BOM/CRLF CSV",
+      "two takeovers, hidden previews, denied stale results and fresh claims",
+      "exact desktop-to-browser result, rejected duplicate and four acknowledged completions",
+      "clean clients, no viewer credential or cross-worker marker in checked replies, zero containers"
+    ],
+    "artifacts": {
+      "Notes.txt": {
+        "bytes": 103,
+        "sha256": "5fdfd1222d1cf8239b555f36095507d619aba7c460d5ebc2032dd42b22a35e4d"
+      },
+      "notes.jpg": {
+        "bytes": 29238,
+        "sha256": "34878d510bec024b618d7205de50daa5ff1a6addf10398e09933d52258c1c8d2"
+      },
+      "Sheet.csv": {
+        "bytes": 63,
+        "sha256": "70766418a2c1f471cb49104dcb1b097eb06ac9972ad9aa5c7f968f71617d77ce"
+      },
+      "sheet.jpg": {
+        "bytes": 96166,
+        "sha256": "9ccc78b4e00c2bd01c697db22bac58065c8c49ef99b1850238997b96dd2b1442"
+      },
+      "browser.jpg": {
+        "bytes": 53001,
+        "sha256": "05d9ca82eace11d74613829e03a9c146b6ab22da29d72978de8a3a5b6e8900ca"
+      }
+    },
+    "timeline": [
+      {
+        "timeMs": 1797416505316,
+        "stage": "connect browser and Linux desktop workers"
+      },
+      {
+        "timeMs": 1797416514338,
+        "stage": "queue four tasks, with dependencies in both directions"
+      },
+      {
+        "timeMs": 1797416514460,
+        "stage": "concurrent browser and Mousepad edits"
+      },
+      {
+        "timeMs": 1797416515903,
+        "stage": "operator saves and downloads bilingual Notes.txt"
+      },
+      {
+        "timeMs": 1797416517374,
+        "stage": "save a Gnumeric formula and change B2 under operator control"
+      },
+      {
+        "timeMs": 1797416522831,
+        "stage": "return the approved amount to the browser"
+      }
+    ],
+    "container": {
+      "image": "sparemouse-desktop:0.3.0",
+      "network": "none",
+      "readOnly": true,
+      "user": "10001:10001",
+      "autoRemove": true
+    },
+    "sheetStates": [
+      {
+        "timeMs": 1797416521788,
+        "shape": {
+          "bytes": 63,
+          "count": 8,
+          "cells": [
+            "项目",
+            "数量",
+            "单价",
+            "金额",
+            "Swatch",
+            "2",
+            "9",
+            "18"
+          ]
+        }
+      },
+      {
+        "timeMs": 1797416522769,
+        "shape": {
+          "bytes": 63,
+          "count": 8,
+          "cells": [
+            "项目",
+            "数量",
+            "单价",
+            "金额",
+            "Swatch",
+            "3",
+            "9",
+            "27"
+          ]
+        }
+      }
+    ],
+    "formula": {
+      "cell": "D2",
+      "expression": "=B2*C2",
+      "price": 9,
+      "before": 18,
+      "after": 27
+    },
+    "completed": 4,
+    "durationMs": 20509
+  }
+}

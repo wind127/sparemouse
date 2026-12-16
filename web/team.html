@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Team queue · SpareMouse</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/team.css">
+  <script type="module" src="/team.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true">
+    <symbol id="launch" viewBox="0 0 24 24"><path d="M5 19 18 6M7 6h11v11"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="m6 4 14 8-14 8Z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="agent" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="4"/><path d="M12 7V3H9m0 9v3m6-3v3M1 13h2m18 0h2"/></symbol>
+    <symbol id="chain" viewBox="0 0 24 24"><path d="m10 6 2-2a5.7 5.7 0 0 1 8 8l-3 3a5.7 5.7 0 0 1-8 0m5 3-2 2a5.7 5.7 0 0 1-8-8l3-3a5.7 5.7 0 0 1 8 0"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v1"/></symbol>
+    <symbol id="screen" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M6 6.5h.01M9 6.5h.01"/></symbol>
+  </svg>
+  <main>
+    <nav>
+      <div class="brand"><img src="/mark.svg" width="36" height="36" alt="">SpareMouse</div>
+      <div class="nav-tools">
+        <button id="workers"><svg aria-hidden="true"><use href="#agent"/></svg><span data-zh="连接 Agent">Connect agent</span></button>
+        <button id="language" type="button">简体中文</button>
+      </div>
+    </nav>
+    <header>
+      <div>
+        <h1 data-zh="团队队列">Team queue</h1>
+        <p id="hint" role="status" data-zh="正在连接本机工作区…">Connecting to local workspaces…</p>
+      </div>
+      <div class="group" id="actions">
+        <button id="demo" hidden><svg aria-hidden="true"><use href="#play"/></svg><span data-zh="并行演示">Run demo</span></button>
+        <button id="links"><svg aria-hidden="true"><use href="#chain"/></svg><span data-zh="整理链接">Collect links</span></button>
+        <button id="assign" class="primary"><svg aria-hidden="true"><use href="#agent"/></svg><span data-zh="指派任务">Assign task</span></button>
+      </div>
+    </header>
+    <p id="feedback" role="alert" hidden></p>
+    <div id="layout" hidden>
+      <section id="stage" aria-label="Workspaces" data-zh-aria-label="工作区">
+        <div id="start" class="panel" hidden>
+          <svg class="illustration" viewBox="0 0 410 163" aria-hidden="true">
+            <g stroke-dasharray="5 5" stroke-width="1.4">
+              <path d="M156 39h26q23 0 23 22v19h53" stroke="#67e6c3"/>
+              <path d="M156 125h26q23 0 23-22V80" stroke="#ff956f"/>
+            </g>
+            <g fill="#192441" stroke-width="1.5">
+              <rect x="33" y="5" width="122" height="69" rx="8" stroke="#67e6c3"/>
+              <rect x="33" y="90" width="122" height="69" rx="8" stroke="#ff956f"/>
+              <rect x="257" y="27" width="121" height="106" rx="8" stroke="#9eb4ef"/>
+            </g>
+            <path d="M33 23h122M33 109h122M257 53h121M257 79h121M257 106h121M298 53v79" stroke="#7084ae" stroke-width="1.1"/>
+            <path d="M45 14h1m6 0h1m6 0h1M45 100h1m6 0h1m6 0h1" stroke-width="3" stroke="#8fa4d1"/>
+            <g stroke-width="5">
+              <path d="M49 39h44m-44 14h31M271 66h12m30 0h47" stroke="#67e6c3"/>
+              <path d="M49 125h27m-27 14h47M271 92h12m30 0h31" stroke="#ff956f"/>
+              <path d="M271 40h39m-39 79h12m30 0h42" stroke="#9eb4ef"/>
+            </g>
+            <path d="m108 35 23 9-10 4-4 10Z" fill="#67e6c3" stroke="#67e6c3"/>
+            <path d="m115 125 22 9-9 4-5 10Z" fill="#ff956f" stroke="#ff956f"/>
+          </svg>
+          <h2 data-zh="两个浏览器，一张清单">Two browsers, one shortlist</h2>
+          <p data-zh="两个脚本分别挑选设计和开发工具，再把结果合并成一份 CSV。你随时可以接管其中一个。">Watch two scripts pick design and coding tools, then combine them in one CSV. Take over either browser as it works.</p>
+          <button id="try" class="primary"><svg aria-hidden="true"><use href="#play"/></svg><span data-zh="试试并行演示">Try parallel demo</span></button>
+          <small data-zh="离线运行，无需模型密钥">Works offline · No API key</small>
+        </div>
+        <div id="active"></div>
+        <div class="panel" id="result" hidden>
+          <div class="top"><span id="outcome"></span><button class="icon" id="back" hidden><svg aria-hidden="true"><use href="#cross"/></svg><span data-zh="收起">Close</span></button></div>
+          <h2 id="result-name"></h2>
+          <table id="shortlist" hidden>
+            <thead><tr>
+              <th scope="col" data-zh="工具">Tool</th><th scope="col" data-zh="用途">Use case</th>
+              <th scope="col" data-zh="月费">Monthly</th>
+            </tr></thead>
+            <tbody></tbody>
+            <tfoot><tr><th scope="row" colspan="2" data-zh="每月合计">Monthly total</th><td></td></tr></tfoot>
+          </table>
+          <pre id="text"></pre>
+          <div id="result-tools" class="group">
+            <button id="save" class="primary"><svg aria-hidden="true"><use href="#download"/></svg><span data-zh="下载 CSV">Save CSV</span></button>
+            <button id="save-text" class="primary"><svg aria-hidden="true"><use href="#download"/></svg><span data-zh="下载文本">Save text</span></button>
+            <button id="pass"><svg aria-hidden="true"><use href="#agent"/></svg><span data-zh="交给 Agent">Hand off to agent</span></button>
+          </div>
+        </div>
+        <div class="panel" id="standby" hidden><h2></h2><p></p></div>
+      </section>
+      <aside class="panel" id="queue">
+        <div class="top">
+          <h2 data-zh="任务">Tasks</h2>
+          <button id="hold" class="icon"><svg aria-hidden="true"><use href="#pause"/></svg><span data-zh="暂停派发">Hold queue</span></button>
+        </div>
+        <div class="limits">
+          <label for="limit" data-zh="并发上限">Run at once</label>
+          <select id="limit"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+        </div>
+        <p id="hold-info" hidden data-zh="已暂停派发。正在运行的任务会继续。">New starts are on hold. Active tasks continue.</p>
+        <ol id="list"></ol>
+        <div id="no-tasks" hidden>
+          <svg aria-hidden="true"><use href="#screen"/></svg>
+          <p data-zh="队列里还没有任务">Your queue is empty</p>
+          <small data-zh="可以粘贴链接、指派 Agent，或直接试试演示。">Add links, assign an agent or try the demo.</small>
+        </div>
+        <div id="queue-tools" class="group" hidden>
+          <button id="save-links" hidden><svg aria-hidden="true"><use href="#download"/></svg><span data-zh="导出链接表">Save link sheet</span></button>
+          <button id="clear" class="icon" hidden data-zh="清空记录">Clear history</button>
+        </div>
+      </aside>
+    </div>
+    <footer>
+      <span><svg aria-hidden="true"><use href="#lock"/></svg><span data-zh="内容仅保存在本机内存里。请在关闭终端前保存结果。">Local memory only. Save results before closing the terminal.</span></span>
+      <span id="connection"></span>
+    </footer>
+  </main>
+  <template id="card">
+    <article class="panel">
+      <div class="bar">
+        <svg aria-hidden="true"><use href="#screen"/></svg>
+        <h2></h2>
+        <span class="state"><i></i><span></span></span>
+      </div>
+      <div class="viewport">
+        <img width="960" height="640" class="preview" draggable="false" alt="" hidden>
+        <span class="waiting"></span>
+        <svg class="pointer" aria-hidden="true" viewBox="0 0 25 27" hidden><path d="m2 2 20 8-9 4-4 10Z"/></svg>
+      </div>
+      <div class="card-foot">
+        <div class="activity"><strong></strong><small></small></div>
+        <button class="icon suspend" hidden></button>
+        <button class="open" disabled><span></span><svg aria-hidden="true"><use href="#launch"/></svg></button>
+      </div>
+    </article>
+  </template>
+  <template id="row">
+    <li>
+      <button class="details"><span class="number"></span><span class="description"><bdi></bdi><small></small></span></button>
+      <button class="cancel icon"><svg aria-hidden="true"><use href="#cross"/></svg></button>
+    </li>
+  </template>
+  <dialog id="collect" aria-labelledby="collect-title">
+    <form>
+      <h2 id="collect-title" data-zh="整理网页链接">Collect links</h2>
+      <label for="urls" data-zh="每行一个公开链接，最多 20 个">Up to 20 public URLs, one per line</label>
+      <textarea rows="6" id="urls" required placeholder="https://example.org/"></textarea>
+      <p class="small" data-zh="每个网页使用独立浏览器，只允许访问该网址的精确来源。表格包含原始网址，请勿填写私密链接。">Each page gets a fresh browser limited to its exact origin. The CSV includes full URLs. Leave out private links.</p>
+      <div class="group"><button class="primary" type="submit" data-zh="加入队列">Add to queue</button><button type="button" class="close" data-zh="取消">Cancel</button></div>
+    </form>
+  </dialog>
+  <dialog id="connect" aria-labelledby="connect-title">
+    <h2 id="connect-title" data-zh="连接 Agent">Connect an agent</h2>
+    <div id="roster"></div>
+    <p data-zh="让你的 MCP 客户端运行以下命令，然后请 Agent 调用 task_next 领取任务。每个 Agent 使用独立进程。">Set your MCP client to run this command. Ask your agent to call task_next for work. Use a separate process per agent.</p>
+    <pre id="command"></pre>
+    <p class="small" data-zh="默认只开放离线演示。访问网站需加 --allow 和精确来源。队列不会替你启动模型。">The default workspace opens an offline demo. Add --allow with an exact origin for a website. You supply the model.</p>
+    <div class="group"><button class="primary close" type="button" data-zh="关闭">Close</button></div>
+  </dialog>
+  <dialog id="assignment" aria-labelledby="assign-title">
+    <form>
+      <h2 id="assign-title" data-zh="指派任务">Assign task</h2>
+      <label for="worker" data-zh="Agent 工作区">Agent workspace</label>
+      <select id="worker" required></select>
+      <small id="scope"></small>
+      <label for="title" data-zh="任务名称">Task name</label>
+      <input id="title" type="text" required maxlength="80" autocomplete="off">
+      <label for="instructions" data-zh="给 Agent 的指令">Instructions for the agent</label>
+      <textarea id="instructions" rows="4" required maxlength="2000"></textarea>
+      <label for="after" data-zh="附上之前任务的结果">Attach an earlier result</label>
+      <select id="after"></select>
+      <p class="small" id="sharing"></p>
+      <div class="group"><button class="primary" type="submit" data-zh="加入队列">Add to queue</button><button type="button" class="close" data-zh="取消">Cancel</button></div>
+    </form>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"></h2>
+    <p id="warning"></p>
+    <div class="group"><button type="button" class="close" data-zh="返回">Go back</button><button id="proceed"></button></div>
+  </dialog>
+</body>
+</html>

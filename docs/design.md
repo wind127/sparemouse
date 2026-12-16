@@ -35,6 +35,14 @@ People running multiple MCP processes can open a separate board. Each preview li
 
 The Linux backend reuses the same session controller. A private X display receives pointer input and clipboard pastes. The application bar appears only for the current human operator. It keeps launching an app, saving inside it and exporting a copy as three distinct actions. Only a fixed note and the first sheet of a fixed workbook can leave through the download buttons.
 
+## Parallel work
+
+The team view keeps active browser previews on the left and the queue on the right. Each card opens the existing private viewer for takeover. Individual pauses hold a slot. A queue hold blocks new starts while allowing active tasks to finish. A one-click example runs the same catalog task for two categories and merges the verified rows only after both succeed.
+
+Each disposable task owns a separate browser. An opted-in MCP worker owns its longer-lived browser or desktop and accepts at most one active assignment. The queue stores worker instance IDs. Names and process IDs help the operator choose but cannot redirect queued work to a replacement process.
+
+The scheduler considers tasks in submission order and skips unavailable workers and unresolved dependencies. New tasks only depend on existing ones, so cycles cannot form. The worker retains one result until the queue confirms receipt. After a lost reply, the queue looks up that task ID. Only a matching lookup renews the 30-second assignment lifetime. Neither a duplicate completion nor late cancellation replaces a recorded result.
+
 ## Release gates
 
 1. Verify reported behavior against primary sources. No claims of a unique invention or universal machine isolation.

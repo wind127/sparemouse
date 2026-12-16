@@ -19,9 +19,13 @@ test('the viewer downloads saved notes and a spreadsheet from the private deskto
   skip: process.platform !== 'linux' && 'Requires a Linux Docker runner', timeout: 100_000
 }, async t => {
   const { desk, url, close } = await startDesk({ kind: 'mcp', desktop: true, name: 'Release desk' });
-  t.after(close);
-  const browser = await viewer();
-  t.after(() => browser.close());
+  let browser;
+  // A rejection from one test hook prevents later hooks from running.
+  t.after(async () => {
+    try { await browser?.close(); }
+    finally { await close(); }
+  });
+  browser = await viewer();
   const page = await connect(browser, url, { width: 1260, height: 880 });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));

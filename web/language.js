@@ -44,7 +44,7 @@ const labels = new Map([
   ['Your turn', '由你操作'], ['Complete', '已完成'], ['Stopped', '已停止'], ['Closed', '已关闭'],
   ['Manual control', '人工接管中'], ['Switching', '切换中'], ['Connecting', '连接中'],
   ['Disconnected', '已断开'], ['Starting', '启动中'], ['In use', '接管中'],
-  ['Opening Kitpick', '正在打开 Kitpick'], ['Finding design tools', '正在查找设计工具'],
+  ['Opening Kitpick', '正在打开 Kitpick'], ['Finding design tools', '正在查找设计工具'], ['Finding code tools', '正在查找开发工具'],
   ['Filtering for plans under $15 a month', '筛选月费低于 15 美元的方案'],
   ['Comparing monthly prices', '正在比较月费'], ['Checking the shortlist', '正在核对清单'],
   ['Your shortlist is ready.', '候选清单已完成。'], ['Your source sheet is ready.', '资料表已完成。'],

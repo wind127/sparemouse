@@ -12,15 +12,21 @@ SpareMouse is a local tool for a single trusted OS account. A new browser profil
 
 ## Data and network
 
+The [team queue](docs/team.md) link grants control over its queued work and access to opted-in worker links, task results and previews. Each worker remains in the same browser profile or container between assignments. Use separate processes for separate identities. Connecting two workers does not isolate them from a local client with file or shell access. The task ID identifies one assignment. The worker's bearer link authenticates the operator.
+
+Selecting an earlier task authorizes the queue to send that result as plain text to the selected worker, including results that arrive later. Treat it as untrusted data. Review the finished result before choosing a recipient if it might contain private content. Neither the task ID nor the worker's handoff gate can undo actions already dispatched. An assignment expires when the queue stops renewing it for 30 seconds.
+
 The draft editor runs in the viewer. Its contents are never part of the agent observation. Closing or refreshing the tab can lose the draft. The agent sees the remote page's accessibility tree and can request a screenshot. Your MCP client or model provider may store information received from tools. Page text, image pixels and handback notes may contain secrets. URL query strings and fragments are omitted from the top-level URL in agent snapshots, but may still appear in page content or errors.
 
 The built-in demo serves local fixtures. MCP defaults to that demo. With `--allow`, trusted origins replace the demo. The link sheet trusts all origins in the batch together. Every path on a listed origin can be reached. Do not mix private and untrusted sites, include credentials in URLs, or give access to an administrative interface. Link sheets retain input URLs and final URLs, including query strings, in the CSV.
 
 Chromium routing and proxy configuration restrict ordinary page requests to listed HTTP(S) origins. Service workers, WebSockets, extra tabs and automatic file downloads are unsupported. Sites requiring other origins, live sockets, enterprise proxies, certificates or a persistent login may not work. The policy trusts the browser, host resolver and allowed sites. It does not isolate the machine's entire network stack. Even a page load may have side effects. Treat returned data as untrusted, including text that tries to instruct an agent.
 
+With the optional [HTTPS proxy setting](docs/network.md), the browser sends allowed HTTPS destinations through a temporary authenticated loopback filter and the local proxy you select. Trust that proxy and your machine's certificate store. The proxy sees target hosts, ports and traffic timing. Plain HTTP origins you allow still connect directly. Keep the setting unset if you do not need it.
+
 ## Optional Linux desktop
 
-Build the [desktop](docs/desktop.md) from a trusted source. The adapter uses the local Docker CLI, checks the socket or named pipe and starts the already-installed `sparemouse-desktop:0.2.0` image. The tag can be replaced locally. Trust your Docker configuration and any process with access to it. A local socket can itself lead to a remote daemon. Container isolation depends on your host and Docker configuration.
+Build the [desktop](docs/desktop.md) from a trusted source. The adapter uses the local Docker CLI and checks the socket or named pipe. It requests the local `sparemouse-desktop:0.3.0` image with pulling disabled. If Docker reports that this image is missing, it also tries the local `sparemouse-desktop:0.2.0`. Both tags can be replaced locally. Trust your Docker configuration and any process with access to it. A local socket can itself lead to a remote daemon. Container isolation depends on your host and Docker configuration.
 
 The container runs as UID 10001 with no capabilities, no new privileges, a read-only root, temporary storage and resource limits. SpareMouse requests `--network=none` and publishes no ports. It sends commands and receives images and results through pipes. It shares no host input device, clipboard, display or filesystem mount. X11 applications within the same container share a display and clipboard. Treat everything in that desktop as visible to all its applications. Pausing an agent does not suspend them.
 
