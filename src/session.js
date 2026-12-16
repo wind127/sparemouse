@@ -22,9 +22,10 @@ export class Session extends EventEmitter {
   #closed = false;
   #pace;
 
-  constructor({ browser, kind, origins, pace = 1 }) {
+  constructor({ browser, kind, origins, pace = 1, desktop = false }) {
     super();
     this.#browser = browser;
+    this.desktop = desktop;
     this.#pace = pace;
     this.id = randomUUID();
     this.kind = kind;
@@ -70,7 +71,7 @@ export class Session extends EventEmitter {
   }
 
   #running() {
-    requireState(!this.#closed && this.mode === 'running', 'Browser unavailable (' + this.mode + '). Wait for the operator, then inspect again.');
+    requireState(!this.#closed && this.mode === 'running', 'Workspace unavailable (' + this.mode + '). Wait for the operator, then inspect again.');
   }
 
   #current(revision) {
@@ -188,6 +189,15 @@ export class Session extends EventEmitter {
     requireState(!this.#closed && this.mode === 'human' && epoch === this.epoch && this.#owner === client,
       'Take control before sending input.');
     return this.#exclusive(signal => this.#browser.input(action, signal));
+  }
+
+  async savedNotes(epoch, client) {
+    const allowed = () => this.desktop && !this.#closed && this.mode === 'human' &&
+      epoch === this.epoch && this.#owner === client;
+    requireState(allowed(), 'Take control of the Linux desktop to export saved notes.');
+    const text = await this.#exclusive(() => this.#browser.notes());
+    requireState(allowed(), 'Control changed before export finished.');
+    return text;
   }
 
   // First-party recipes only. Finish the current atomic step, then stop at the gate.

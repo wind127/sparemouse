@@ -13,22 +13,24 @@ export class Desk extends EventEmitter {
   #loading = false;
   #generation = 0;
 
-  constructor({ pace = 1, name = '' } = {}) {
+  constructor({ pace = 1, name = '', desktop = false } = {}) {
     super();
     this.name = name;
+    this.desktop = desktop;
     this.#pace = pace;
     this.setMaxListeners(0);
   }
 
   view(client) {
     return { ...this.session.view(client), url: this.url, loading: this.#loading,
-      engine: this.engine, name: this.name, pointer: this.pointer, urls: this.urls };
+      engine: this.engine, name: this.name, desktop: this.desktop, pointer: this.pointer, urls: this.urls };
   }
 
   async open(kind = 'demo', pages = []) {
     if (this.#loading || this.#closing) throw new Error('Browser is starting or closing.');
+    if (this.desktop && (kind !== 'mcp' || pages.length)) throw new Error('Desktop workspaces are offline and use MCP.');
     const list = kind === 'links' ? sources(pages) : { urls: [], origins: pages };
-    const offline = kind === 'demo' || (kind === 'mcp' && !list.origins.length);
+    const offline = !this.desktop && (kind === 'demo' || (kind === 'mcp' && !list.origins.length));
     const origins = offline ? [new URL(demoHome).origin] : list.origins;
     if (origins.includes(this.origin)) throw new Error('The workspace itself cannot be a source.');
     this.#loading = true;
@@ -38,7 +40,8 @@ export class Desk extends EventEmitter {
     let browser, frame, failure, url = 'about:blank';
     const live = () => this.#generation === next && !this.#closing;
     try {
-      browser = await createBrowser({
+      const launch = this.desktop ? (await import('./desktop.js')).createDesktop : createBrowser;
+      browser = await launch({
         origins, fixtures: offline ? fixtures : {},
         onFrame: image => {
           frame = image;
@@ -69,7 +72,7 @@ export class Desk extends EventEmitter {
       if (failure) throw failure;
       if (this.#closing) throw new Error('Desk closed.');
       const previous = this.session;
-      const session = new Session({ browser, origins, kind, pace: this.#pace });
+      const session = new Session({ browser, origins, kind, pace: this.#pace, desktop: this.desktop });
       session.on('change', () => { if (live()) this.emit('state'); });
       this.#generation = next;
       Object.assign(this, { url, frame, session, urls: list.urls, engine: browser.name, pointer: null });
@@ -90,6 +93,7 @@ export class Desk extends EventEmitter {
     switch (body.command) {
       case 'control': return session.control(body, client);
       case 'input': return session.input(body, client);
+      case 'notes': return { text: await session.savedNotes(body.epoch, client) };
       case 'csv': {
         if (session.mode !== 'done' || !session.rows.length) throw new Error('No completed sheet yet.');
         return { csv: csv(session.rows) };

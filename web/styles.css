@@ -104,6 +104,10 @@ h1 { font-size: clamp(32px, 3.15vw, 48px); line-height: 1.14; letter-spacing: -.
 @keyframes tap { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 @media (hover:hover) and (pointer:fine) { #draft { cursor: none; } }
 .transport { margin: 18px 0 0; padding: 17px 20px; background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; }
+#native, .apps { display: flex; gap: 8px; flex-wrap: wrap; }
+#native { margin-top: 14px; justify-content: space-between; }
+#native button { padding: 8px 13px; font-size: 14px; }
+@media (max-width: 450px) { #native button { padding: 6px 9px; font-size: 12px; } }
 .progress { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 #task { font-size: 17px; font-weight: 630; letter-spacing: -.01em; overflow-wrap: anywhere; }
 #step, footer { font-size: 14px; color: var(--soft); overflow-wrap: anywhere; }

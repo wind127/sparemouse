@@ -102,7 +102,7 @@ function render(next) {
     keyboard.value = '';
     inputGeneration++;
   }
-  const { kind, mode, writer, loading, label, rowCount, reason, url } = state;
+  const { kind, mode, writer, loading, label, rowCount, reason, url, desktop } = state;
   const demo = kind === 'demo';
   const mcp = kind === 'mcp';
   const ready = ['done', 'ready', 'error'].includes(mode);
@@ -110,17 +110,20 @@ function render(next) {
   const hand = mode === 'human';
   $('badge').dataset.mode = connected ? mode : 'error';
   $('mode').textContent = !connected ? 'Disconnected' : loading ? 'Starting' : hand && !writer ? 'In use' : titles[mode];
-  $('hint').textContent = mcp ? 'Your agent has its own browser. Step in whenever you need to.'
+  $('hint').textContent = desktop ? 'Your agent has a private Linux desktop. Save and export your notes before closing it.'
+    : mcp ? 'Your agent has its own browser. Step in whenever you need to.'
     : demo ? 'Keep typing on the left while a script builds a shortlist on the right.'
     : 'Keep writing while the browser turns your links into a source sheet.';
-  $('browser').textContent = hand && writer ? 'You have control' : state.name || 'Agent browser';
+  $('browser').textContent = hand && writer ? 'You have control' : state.name || (desktop ? 'Linux desktop' : 'Agent browser');
   if (state.name) document.title = state.name + ' · SpareMouse';
   const visibleUrl = url.split(/[?#]/, 1)[0];
-  $('address').textContent = url === 'about:blank' ? 'New tab' : visibleUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  $('address').textContent = desktop ? 'Offline · Linux' : url === 'about:blank' ? 'New tab' : visibleUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
   $('address').title = visibleUrl;
   $('empty').hidden = url !== 'about:blank' || !mcp;
-  $('engine').textContent = state.engine + ' · Temporary profile';
-  $('source').textContent = mcp ? 'MCP · ' + state.origins.join(', ') : demo ? 'Offline demo · Scripted actions' : 'Link sheet · Page metadata';
+  $('engine').textContent = state.engine + (desktop ? ' · Temporary container' : ' · Temporary profile');
+  $('source').textContent = desktop ? 'MCP · No external network' : mcp ? 'MCP · ' + state.origins.join(', ') : demo ? 'Offline demo · Scripted actions' : 'Link sheet · Page metadata';
+  $('native').hidden = !desktop || !writer;
+  for (const button of $('native').querySelectorAll('button')) button.disabled = !available;
   $('who').textContent = mcp ? 'AI' : 'Script';
   $('links').hidden = mcp;
   $('links').disabled = !ready || !available;
@@ -137,8 +140,9 @@ function render(next) {
     detail = rowCount + ' rows checked. Download the sheet or try your own links.';
   } else if (mode === 'switching') detail = 'Finishing the current action…';
   else if (mode === 'error') detail = state.error;
-  else if (mode === 'paused') detail = reason ? 'Agent request · ' + reason : 'Automation paused. The page stays open.';
-  else if (hand) detail = writer ? 'Click inside the browser to type. Esc returns to the controls.'
+  else if (mode === 'paused') detail = reason ? 'Agent request · ' + reason : 'Automation paused. Your workspace stays open.';
+  else if (hand) detail = writer ? (desktop ? 'Save in Notes before downloading. Other files stay in the container.'
+    : 'Click inside the browser to type. Esc returns to the controls.')
     : 'Another viewer has control. Pause to reclaim it.';
   if (!connected) detail = 'Reconnecting to the local browser…';
   if ($('step').textContent !== detail) $('step').textContent = detail;
@@ -244,11 +248,28 @@ $('return').onclick = () => {
 $('download').onclick = async () => {
   const result = await submit({ command: 'csv' });
   if (!result?.csv) return;
+  download(result.csv, 'text/csv', state.kind === 'demo' ? 'kitpick.csv' : 'sources.csv');
+};
+function download(text, type, name) {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([result.csv], { type: 'text/csv;charset=utf-8' }));
-  link.download = state.kind === 'demo' ? 'kitpick.csv' : 'sources.csv';
+  link.href = URL.createObjectURL(new Blob([text], { type: type + ';charset=utf-8' }));
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30_000);
+}
+for (const app of document.querySelectorAll('button[data-ref]')) {
+  app.onclick = () => {
+    input({ type: 'click', ref: app.dataset.ref });
+    keyboard.focus({ preventScroll: true });
+  };
+}
+$('native-save').onclick = () => input({ type: 'press', key: 'ControlOrMeta+S' });
+$('export-notes').onclick = async () => {
+  const generation = inputGeneration;
+  await inputQueue;
+  if (generation !== inputGeneration || !state?.writer) return;
+  const result = await submit({ command: 'notes' });
+  if (generation === inputGeneration && typeof result?.text === 'string') download(result.text, 'text/plain', 'Notes.txt');
 };
 $('connect').onclick = () => $('agent-modal').showModal();
 $('links').onclick = () => {
@@ -317,6 +338,7 @@ keyboard.onkeydown = event => {
     return;
   }
   if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === 'a') key = 'ControlOrMeta+A';
+  else if (state.desktop && (event.ctrlKey || event.metaKey) && key.toLowerCase() === 's') key = 'ControlOrMeta+S';
   else if (event.ctrlKey || event.metaKey || event.altKey || !keys.has(key)) return;
   if (key === 'Tab' && event.shiftKey) key = 'Shift+Tab';
   event.preventDefault();

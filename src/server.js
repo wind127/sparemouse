@@ -56,9 +56,9 @@ function stream(desk, response, client) {
   frame(desk.frame);
 }
 
-export async function startDesk({ kind = 'demo', pages = [], pace = 1, name = '' } = {}) {
+export async function startDesk({ kind = 'demo', pages = [], pace = 1, name = '', desktop = false } = {}) {
   const board = kind === 'board';
-  const desk = board ? null : new Desk({ pace, name });
+  const desk = board ? null : new Desk({ pace, name, desktop });
   const secret = randomBytes(32).toString('hex');
   const server = createServer(async (request, response) => {
     const { headers, url, method } = request;

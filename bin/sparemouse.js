@@ -9,6 +9,7 @@ const usage = [
   '  sparemouse                       Open a local demo and link sheet viewer',
   '  sparemouse mcp [--allow ORIGIN]  Serve one agent over stdio (repeat --allow)',
   '  sparemouse mcp --name "QA"       Name this agent for the workspace board',
+  '  sparemouse mcp --desktop         Use a local Linux desktop image (requires Docker)',
   '  sparemouse watch                 List private viewer links for running agents',
   '  sparemouse board                 Monitor multiple MCP browsers together',
   '  sparemouse collect URL [URL...]  Write a source sheet to stdout as CSV',
@@ -22,10 +23,16 @@ const usage = [
 function permissions(args) {
   const origins = new Set();
   let name = '';
-  for (let i = 0; i < args.length; i += 2) {
+  let desktop = false;
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--desktop') {
+      if (desktop) throw new Error('Use --desktop once.');
+      desktop = true;
+      continue;
+    }
     if (args[i] === '--name') {
-      const value = args[i + 1]?.trim();
-      if (name || !value || !/^[\p{L}\p{N} _.-]{1,40}$/u.test(value)) {
+      const value = args[++i]?.trim();
+      if (name || !value || value.startsWith('--') || !/^[\p{L}\p{N} _.-]{1,40}$/u.test(value)) {
         throw new Error('Give the workspace one short name using letters, numbers, spaces, _ . or -');
       }
       name = value;
@@ -33,12 +40,13 @@ function permissions(args) {
     }
     try {
       if (args[i] !== '--allow') throw new Error();
-      origins.add(parseOrigin(args[i + 1]));
+      origins.add(parseOrigin(args[++i]));
     } catch {
       throw new Error('Use --allow followed by an exact HTTP(S) origin, e.g. --allow https://example.org');
     }
   }
-  return { pages: [...origins], name };
+  if (desktop && origins.size) throw new Error('The Linux desktop is offline. Remove --allow.');
+  return { pages: [...origins], name, desktop };
 }
 
 async function main([command = 'demo', ...args]) {

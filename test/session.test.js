@@ -141,3 +141,22 @@ test('a built-in task stops between atomic steps and does not replay its first i
   assert.equal(session.mode, 'done');
   assert.deepEqual(calls, ['first', 'manual', 'second']);
 });
+
+test('saved notes require the current desktop owner throughout export', async () => {
+  const pending = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  const browser = { notes: () => { started.resolve(); return pending.promise; } };
+  const session = new Session({ browser, desktop: true, kind: 'mcp', origins: [] });
+  await assert.rejects(session.savedNotes(0, 'one'), /Take control/);
+  await session.control({ epoch: session.epoch, target: 'human' }, 'one');
+  await assert.rejects(session.savedNotes(session.epoch, 'two'), /Take control/);
+  const read = session.savedNotes(session.epoch, 'one');
+  await started.promise;
+  const pause = session.control({ epoch: session.epoch, target: 'paused' }, 'two');
+  pending.resolve('private');
+  await assert.rejects(read, /Control changed/);
+  await pause;
+  assert.equal(session.mode, 'paused');
+  await session.control({ epoch: session.epoch, target: 'human' }, 'two');
+  assert.equal(await session.savedNotes(session.epoch, 'two'), 'private');
+});
