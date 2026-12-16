@@ -2,23 +2,23 @@
 
 The question has two parts. Did the editor receive exactly what was typed? Did the browser actually finish its task? A browser that does nothing would score perfectly on the first question.
 
-## Release measurement
+## Browser measurements
 
-**10 of 10 paired trials passed.** Windows x64, Node 22.17.1, Playwright Chromium 160.0.8195.19, Chromium sandbox enabled, 16 December 2026. These are observations on one computer. [Raw trial results](results/full-eval.json) include every run and the deliberate failure check.
+**10 of 10 paired trials passed in each run of the suite.** Windows x64, Node 22.17.1, Playwright Chromium 160.0.8195.19, Chromium sandbox enabled, 16 December 2026. These are observations on one computer. Each column links to the individual trials and the deliberate failure check.
 
-| During the ten trials | Observed |
-| --- | ---: |
-| Synthetic characters received in the editor, exact match | 3,078 / 3,078 |
-| Editor blur events | 0 |
-| Remote browser clicks reported by the driver | 80 |
-| Verified rows across 10 independently created sheets | 30 / 30 |
-| Viewer image load events during typing | 626 |
-| Median time from typing start to completion | 19.33 s |
-| Median pause acknowledgement during a pending MCP action | 8 ms |
-| Slowest pause acknowledgement | 48 ms |
-| Median transfer from paused to human control | 4 ms |
-| Blocked reads, screenshots and writes while held | 30 / 30 |
-| Rejected pre-handoff actions after return | 10 / 10 |
+| During ten trials | [0.2.0](results/browser-0.2.0.json) | [0.1.0](results/full-eval.json) |
+| --- | ---: | ---: |
+| Synthetic characters received in the editor, exact match | 3,070 / 3,070 | 3,078 / 3,078 |
+| Editor blur events | 0 | 0 |
+| Remote browser clicks reported by the driver | 80 | 80 |
+| Verified rows across 10 independently created sheets | 30 / 30 | 30 / 30 |
+| Viewer image load events during typing | 630 | 626 |
+| Median time from typing start to completion | 19.29 s | 19.33 s |
+| Median pause acknowledgement during a pending MCP action | 10 ms | 8 ms |
+| Slowest pause acknowledgement | 47 ms | 48 ms |
+| Median transfer from paused to human control | 4.5 ms | 4 ms |
+| Blocked reads, screenshots and writes while held | 30 / 30 | 30 / 30 |
+| Rejected pre-handoff actions after return | 10 / 10 | 10 / 10 |
 
 Latencies include loopback HTTP and browser cancellation. They exclude model time and screen repaint. The pending action waits for a missing element. Results do not predict how long a network request, an already dispatched click or a slow application will take. The demo intentionally waits between steps. Its runtime measures the pacing of the example.
 
@@ -47,13 +47,14 @@ The optional [Windows observer](../scripts/windows-observe.ps1) samples the fore
 | Observation interval | Valid samples | Foreground changes | Pointer changes | Clipboard sequence changes |
 | --- | ---: | ---: | ---: | ---: |
 | [Idle control, 30 seconds](results/windows-control.json) | 649 | 0 | 0 | 0 |
-| [245 seconds covering the ten trials](results/windows-active.json) | 5,255 | 0 | 0 | 0 |
+| [0.2.0, 265 seconds covering all ten trials](results/windows-active-0.2.0.json) | 5,696 | 0 | 0 | 0 |
+| [0.1.0, 245 seconds covering all ten trials](results/windows-active.json) | 5,255 | 0 | 0 | 0 |
 
 To repeat this comparison, keep the desktop still. Run the observer once at idle and once alongside the harness. Start it in the background before the harness to avoid changing foreground windows yourself.
 
 ```powershell
 powershell.exe -NoProfile -File scripts/windows-observe.ps1 -Seconds 30
-$sample = Start-Process powershell.exe -WindowStyle Hidden -PassThru -RedirectStandardOutput active.json -ArgumentList '-NoProfile','-File','scripts/windows-observe.ps1','-Seconds','245'
+$sample = Start-Process powershell.exe -WindowStyle Hidden -PassThru -RedirectStandardOutput active.json -ArgumentList '-NoProfile','-File','scripts/windows-observe.ps1','-Seconds','265'
 Start-Sleep -Seconds 2
 node scripts/evaluate.js --runs 10 --json trials.json
 $sample.WaitForExit()
@@ -68,6 +69,27 @@ In a live review, a coding assistant used the MCP SDK to inspect the offline cat
 
 ![The MCP client pauses after filling in two code-tool selections for review](assets/handoff.png)
 
+## Linux desktop
+
+Three [integration checks passed on Ubuntu 24.04 x64](https://github.com/wind127/sparemouse/actions/runs/49741535850) with a local Docker daemon, the default image built from source and real GUI applications. The clients in these checks use deterministic instructions. No model or human typing speed is being measured.
+
+| Check | Required outcome |
+| --- | --- |
+| [MCP to native applications](../test/desktop.integration.js) | Inspect a 960 × 640 frame, write bilingual text, stop for human review, save a changed copy, reject stale input, enter four cells in Gnumeric, verify exact CSV values, open Galculator and return to Mousepad. |
+| [Operator viewer](../test/desktop-viewer.integration.js) | Use the actual toolbar, verify the downloaded text before and after the edit and read back a saved cell from a browser download. |
+| [One browser and one desktop](../test/mixed.integration.js) | Show two distinct previews on the live board, pause or take over either session while the other writes, then close the desktop and confirm its container disappears while the browser continues. |
+
+While a desktop runs or waits for review, download requests must fail. A second viewer cannot export while another has control. A download attempted after handback must fail too. [See an actual viewer capture](assets/desktop.jpg).
+
+Reproduce on a Linux host with local Docker after `npm ci` and `npm run browser:install`.
+
+```sh
+docker build -t sparemouse-desktop:0.2.0 ./desktop
+npm run test:desktop
+```
+
+These checks do not cover Docker Desktop on macOS or Windows, every Linux distribution, arbitrary applications, formula round trips or simultaneous physical keyboard input. The Windows browser measurements above do not measure the desktop backend.
+
 ## Other checks
 
 - [Session tests](../test/session.test.js) cover interrupted calls, navigation races, stale revisions, second viewers and ownership changes.
@@ -76,5 +98,7 @@ In a live review, a coding assistant used the MCP SDK to inspect the offline cat
 - [Link sheet tests](../test/links.test.js) use a local HTTP fixture for non-ASCII CSV, formula-like fields, redirects, partial results and errors including fragment navigation on a 404.
 - [Demo tests](../test/demo.test.js) check corrections, missing rows, repeat runs and interruption during typing.
 - [Board tests](../test/board.test.js) verify discovery, private links, human control and removal of closed workspaces.
+- [Touch tests](../test/touch.test.js) drive an emulated small screen with touch gestures. A swipe must scroll the remote form while the local page stays still. Dragging cannot click a field or carry an old swipe across a handoff.
+- [Language tests](../test/language.test.js) check a Chinese locale, language changes in a live session, private drafts and unmodified agent messages. The interface translation is local to each viewer tab.
 
 Report reproducible counterexamples with the OS, browser, command and a minimal public fixture. Never include private viewer URLs.

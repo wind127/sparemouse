@@ -26,28 +26,28 @@
     <nav>
       <div class="brand"><img src="/mark.svg" alt="" width="36" height="36">SpareMouse</div>
       <div class="nav-tools">
-        <button id="links" disabled><svg><use href="#sheet"/></svg>Link sheet</button>
-        <button id="connect"><svg><use href="#plug"/></svg>Connect AI</button>
+        <button id="links" data-zh="整理链接" disabled><svg><use href="#sheet"/></svg>Link sheet</button>
+        <button id="connect" data-zh="接入 AI"><svg><use href="#plug"/></svg>Connect AI</button>
       </div>
     </nav>
     <header>
       <div>
-        <h1>One computer. Two cursors.</h1>
-        <p id="hint">Connecting to your private workspace…</p>
+        <h1 data-zh="一台电脑，两个光标。">One computer. Two cursors.</h1>
+        <p id="hint" data-zh="正在连接你的独立工作区…">Connecting to your private workspace…</p>
       </div>
-      <div class="state" id="badge"><i></i><span id="mode">Connecting</span></div>
+      <div class="state" id="badge"><i></i><span id="mode" data-zh="连接中">Connecting</span></div>
     </header>
-    <section class="pair" aria-label="Workspace">
+    <section class="pair" aria-label="Workspace" data-zh-aria-label="工作区">
       <article class="panel editor">
         <div class="bar">
           <span class="js-file">JS</span>
           <strong>launch.js</strong>
-          <span class="detail"><svg><use href="#lock"/></svg>Local draft</span>
+          <span class="detail" data-zh="本地草稿"><svg><use href="#lock"/></svg>Local draft</span>
         </div>
         <div id="edit">
           <pre id="lines" aria-hidden="true"></pre>
           <pre id="ink" aria-hidden="true"></pre>
-          <textarea id="draft" rows="14" wrap="off" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your private scratchpad" aria-describedby="privacy">// Launch checklist
+          <textarea id="draft" rows="14" wrap="off" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your private scratchpad" data-zh-aria-label="你的私密草稿" aria-describedby="privacy">// Launch checklist
 const release = {
   name: "Daybreak",
   version: "1.0.0",
@@ -58,85 +58,86 @@ const release = {
 };
 
 </textarea>
-          <span class="pointer mine" id="mine" aria-hidden="true" hidden><svg><use href="#arrow"/></svg><b>You</b></span>
+          <span class="pointer mine" id="mine" aria-hidden="true" hidden><svg><use href="#arrow"/></svg><b data-zh="你">You</b></span>
         </div>
         <div class="edit-status">
           <span id="count">0 typed</span>
-          <span id="privacy">Stays in this tab</span>
+          <span id="privacy" data-zh="只保留在当前标签页">Stays in this tab</span>
         </div>
       </article>
       <article class="panel remote" id="remote">
         <div class="bar">
           <svg class="screen-icon"><use href="#monitor"/></svg>
-          <strong id="browser">Agent browser</strong>
+          <strong id="browser" data-zh="Agent 浏览器">Agent browser</strong>
           <span class="address" id="address"></span>
-          <button class="icon" id="expand-view" title="Expand browser" aria-label="Expand browser"><svg><use href="#expand"/></svg></button>
+          <button class="icon" id="expand-view" title="Expand workspace" aria-label="Expand workspace"><svg><use href="#expand"/></svg></button>
         </div>
         <div id="screen">
-          <img id="live" alt="Live preview of the remote browser" draggable="false">
-          <textarea id="keyboard" aria-label="Remote browser input. Press Escape to return to controls." autocapitalize="off" autocomplete="off" spellcheck="false" disabled></textarea>
+          <img id="live" data-zh-alt="Agent 工作区实时画面" alt="Live preview of the agent workspace" draggable="false">
+          <textarea id="keyboard" data-zh-aria-label="工作区输入。按 Esc 返回控制按钮。" aria-label="Workspace input. Press Escape to return to controls." autocapitalize="off" autocomplete="off" spellcheck="false" disabled></textarea>
           <span class="pointer theirs" id="theirs" hidden aria-hidden="true"><svg><use href="#arrow"/></svg><b id="who">Agent</b></span>
-          <div id="empty" hidden>Waiting for the agent to open a page.</div>
+          <div id="empty" data-zh="等待 Agent 打开网页。" hidden>Waiting for the agent to open a page.</div>
         </div>
       </article>
     </section>
-    <section id="native" hidden aria-label="Linux desktop controls">
+    <section id="native" hidden aria-label="Linux desktop controls" data-zh-aria-label="Linux 桌面控制">
       <div class="apps">
-        <button data-ref="e1">Notes</button>
-        <button data-ref="e2">Spreadsheet</button>
-        <button data-ref="e3">Calculator</button>
+        <button data-ref="e1" data-zh="笔记">Notes</button>
+        <button data-ref="e2" data-zh="电子表格">Spreadsheet</button>
+        <button data-ref="e3" data-zh="计算器">Calculator</button>
       </div>
       <div class="apps">
-        <button id="native-save">Save in app</button>
+        <button id="native-save" data-zh="在应用里保存">Save in app</button>
         <button id="export-notes"><svg><use href="#save"/></svg>Notes.txt</button>
         <button id="export-sheet"><svg><use href="#save"/></svg>Sheet.csv</button>
       </div>
     </section>
-    <section class="transport" aria-label="Task controls">
+    <section class="transport" aria-label="Task controls" data-zh-aria-label="任务控制">
       <div class="progress">
-        <strong id="task">Starting the browser…</strong>
+        <strong id="task" data-zh="正在启动工作区…">Starting the browser…</strong>
         <span id="step" role="status"></span>
       </div>
       <div id="tools">
         <button id="start" class="primary" hidden><svg><use href="#play"/></svg><span>Start demo</span></button>
-        <button id="pause-task" hidden><svg><use href="#pause"/></svg>Pause</button>
-        <button id="take" class="primary" hidden><svg><use href="#hand"/></svg>Take over</button>
+        <button id="pause-task" data-zh="暂停" hidden><svg><use href="#pause"/></svg>Pause</button>
+        <button id="take" data-zh="接管" class="primary" hidden><svg><use href="#hand"/></svg>Take over</button>
         <button id="resume" hidden><svg><use href="#play"/></svg><span>Resume</span></button>
-        <button id="download" class="primary" hidden><svg><use href="#save"/></svg>Download CSV</button>
+        <button id="download" data-zh="下载 CSV" class="primary" hidden><svg><use href="#save"/></svg>Download CSV</button>
       </div>
     </section>
     <div id="feedback" role="alert" hidden></div>
     <footer>
-      <span id="engine">Disposable browser</span>
+      <span id="engine" data-zh="临时浏览器">Disposable browser</span>
+      <button type="button" id="language">简体中文</button>
       <span id="source"></span>
     </footer>
   </main>
   <dialog id="sheet-modal">
-    <button aria-label="Close" class="icon dismiss"><svg><use href="#close"/></svg></button>
-    <h2>Build a link sheet</h2>
-    <p>Get each page’s title, first heading and description in a CSV. This uses a fixed recipe. No model is involved.</p>
-    <label for="pages">One URL per line · up to 20</label>
+    <button aria-label="Close" data-zh-aria-label="关闭" class="icon dismiss"><svg><use href="#close"/></svg></button>
+    <h2 data-zh="整理链接">Build a link sheet</h2>
+    <p data-zh="提取网页标题、首个一级标题和简介，整理成 CSV。此任务由固定脚本完成，无需调用模型。">Get each page’s title, first heading and description in a CSV. This uses a fixed recipe. No model is involved.</p>
+    <label for="pages" data-zh="每行一个网址，最多 20 个">One URL per line · up to 20</label>
     <textarea rows="5" id="pages" placeholder="https://example.org/" spellcheck="false" autocomplete="off"></textarea>
-    <p class="small">Use trusted pages only. Each listed origin may load resources from any other listed origin. Starting a new run replaces the previous sheet.</p>
-    <div class="buttons"><button id="build" class="primary">Build sheet</button></div>
+    <p class="small" data-zh="只填写你信任的网址。清单里的站点可以互相加载资源。新任务会替换上一张表。">Use trusted pages only. Each listed origin may load resources from any other listed origin. Starting a new run replaces the previous sheet.</p>
+    <div class="buttons"><button id="build" data-zh="生成表格" class="primary">Build sheet</button></div>
   </dialog>
   <dialog id="agent-modal">
-    <button aria-label="Close" class="icon dismiss"><svg><use href="#close"/></svg></button>
-    <h2>Connect your AI</h2>
-    <p>Use an MCP client such as Codex. Run this in a terminal to register a new, separate browser for your agent.</p>
+    <button aria-label="Close" data-zh-aria-label="关闭" class="icon dismiss"><svg><use href="#close"/></svg></button>
+    <h2 data-zh="接入你的 AI">Connect your AI</h2>
+    <p data-zh="以 Codex 等 MCP 客户端为例，在终端运行此命令，为 Agent 注册一个独立浏览器。">Use an MCP client such as Codex. Run this in a terminal to register a new, separate browser for your agent.</p>
     <pre id="config"></pre>
-    <p>Open a new agent session. Ask it to inspect the demo and shortlist the cheapest design tool. To see its browser, run</p>
+    <p data-zh="新建会话，请 Agent 检查示例网站并选出最便宜的设计工具。要查看实时画面，请在自己的终端运行下方命令。">Open a new agent session. Ask it to inspect the demo and shortlist the cheapest design tool. To see its browser, run</p>
     <pre id="watch"></pre>
-    <p class="small">Keep the viewer link private. For a real site, add an exact origin with <code>--allow https://example.org</code> after <code>mcp</code>.</p>
-    <a href="https://github.com/wind127/sparemouse/blob/main/docs/mcp.md" target="_blank" rel="noopener noreferrer">Setup guide and other clients ↗</a>
+    <p class="small"><span data-zh="请保管好私密链接。访问真实网站时，把允许的来源参数 ">Keep the viewer link private. For a real site, add an exact origin with </span><code>--allow https://example.org</code><span data-zh=" 加在 "> after </span><code>mcp</code><span data-zh=" 后面。">.</span></p>
+    <a href="https://github.com/wind127/sparemouse/blob/main/docs/mcp.md" target="_blank" rel="noopener noreferrer" data-zh="查看配置指南和其他客户端 ↗">Setup guide and other clients ↗</a>
   </dialog>
   <dialog id="handback">
-    <button aria-label="Close" class="icon dismiss"><svg><use href="#close"/></svg></button>
-    <h2>Hand back to your agent</h2>
-    <p>The agent can read the page again. Clear sensitive fields and check what remains visible before returning control.</p>
-    <label for="note">What changed? (optional)</label>
-    <textarea rows="3" id="note" maxlength="500" placeholder="I corrected the use case. Leave that row alone."></textarea>
-    <div class="buttons"><button id="return" class="primary">Hand back</button></div>
+    <button aria-label="Close" data-zh-aria-label="关闭" class="icon dismiss"><svg><use href="#close"/></svg></button>
+    <h2 data-zh="把工作区交还给 Agent">Hand back to your agent</h2>
+    <p data-zh="交还后，Agent 可以重新查看工作区。请清除敏感信息，先检查画面上还显示着什么。">The agent can see the workspace again. Clear sensitive fields and check what remains visible before returning control.</p>
+    <label for="note" data-zh="你改了什么？（选填）">What changed? (optional)</label>
+    <textarea rows="3" id="note" data-zh-placeholder="我改好了用途，请保留这一行。" maxlength="500" placeholder="I corrected the use case. Leave that row alone."></textarea>
+    <div class="buttons"><button id="return" data-zh="交还" class="primary">Hand back</button></div>
   </dialog>
 </body>
 </html>

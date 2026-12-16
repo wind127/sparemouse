@@ -23,6 +23,7 @@ Node 22.13 or later is required. SpareMouse tries the matching Playwright headle
 | [src/desk.js](src/desk.js) and [server](src/server.js) | Browser lifetime and the authenticated local viewer |
 | [src/mcp.js](src/mcp.js) | Official SDK stdio server and tool schemas |
 | [src/discovery.js](src/discovery.js) | Operator-only links and multi-session previews |
+| [src/desktop.js](src/desktop.js) and [desktop](desktop) | Optional local Docker lifecycle, X11 worker, native input and saved-file export |
 | [web](web) | Scratchpad, viewer, task controls and board |
 | [demo](demo) and [src/sheet.js](src/sheet.js) | Offline example and link-sheet recipe |
 
@@ -36,6 +37,15 @@ npm pack --dry-run
 ```
 
 The tests use disposable headless browsers, in-memory fixtures and loopback servers. The evaluation includes a deliberate failure to verify its focus detector. Compare the two sides of every run and report any failures, platform limitations or omitted checks. [Evaluation guide](docs/evaluation.md)
+
+To exercise the optional desktop, use a Linux host with a local Docker daemon, a browser and the project dependencies. Run the tests without other SpareMouse containers starting in parallel, so the cleanup check can identify its own session.
+
+```sh
+docker build -t sparemouse-desktop:0.2.0 ./desktop
+npm run test:desktop
+```
+
+The desktop tests open real native apps. They save public fixture screenshots under `.work`. The Linux job uploads only the named test captures. The standard `npm test` suite checks the adapter without requiring Docker.
 
 Use `node scripts/capture.js` to record the actual demo with automated typing. It needs FFmpeg on PATH or a path in `FFMPEG`. Captures are saved to a fresh subdirectory of `.work`. Review both the first frame and the final table before updating the README.
 

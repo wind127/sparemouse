@@ -1,7 +1,7 @@
 {
   "name": "sparemouse",
-  "version": "0.1.0",
-  "description": "Give your agent a browser of its own. Keep typing, watch live, take over and hand it back.",
+  "version": "0.2.0",
+  "description": "Give your agent a browser or Linux desktop of its own. Keep typing, watch live, take over and hand it back.",
   "type": "module",
   "bin": {
     "sparemouse": "bin/sparemouse.js"
@@ -16,6 +16,7 @@
   "scripts": {
     "start": "node bin/sparemouse.js",
     "test": "node --test --test-concurrency=1 test/*.test.js",
+    "test:desktop": "node --test --test-concurrency=1 test/*.integration.js",
     "eval": "node scripts/evaluate.js",
     "doctor": "node bin/sparemouse.js doctor",
     "browser:install": "playwright-core install chromium --only-shell --no-remove"

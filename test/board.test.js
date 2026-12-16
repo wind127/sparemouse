@@ -25,7 +25,7 @@ test('private board discovers live MCP instances and stops showing previews duri
   });
   const url = new URL(board.url);
   assert.equal((await fetch(url.origin + '/sessions')).status, 401);
-  const page = await browser.newPage();
+  const page = await browser.newPage({ locale: 'en-US' });
   page.setDefaultTimeout(12_000);
   await page.goto(board.url);
   await page.waitForSelector('#empty-board:visible');
@@ -36,6 +36,10 @@ test('private board discovers live MCP instances and stops showing previews duri
   assert.deepEqual((await cards.locator('.workspace-name').allTextContents()).sort(), ['Design', 'QA']);
   await page.waitForFunction(() => [...document.querySelectorAll('.preview')].filter(el => el.naturalWidth === 960).length === 2);
   const design = cards.filter({ hasText: 'Design' });
+  await page.click('#language');
+  await page.waitForFunction(() => document.querySelector('.open')?.textContent.trim() === '打开');
+  assert.equal(await page.locator('h1').innerText(), 'Agent 工作区');
+  assert.equal(await design.locator('.workspace-name').innerText(), 'Design');
   const newTab = page.waitForEvent('popup');
   await design.locator('button.open').click();
   const human = await newTab;

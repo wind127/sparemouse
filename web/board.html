@@ -19,17 +19,17 @@
   <main>
     <nav>
       <div class="brand"><img src="/mark.svg" width="36" height="36" alt="">SpareMouse</div>
-      <div class="privacy"><svg aria-hidden="true"><use href="#lock"/></svg>Private local view</div>
+      <div class="privacy" data-zh="本机私密预览"><svg aria-hidden="true"><use href="#lock"/></svg>Private local view</div>
     </nav>
     <header>
       <div>
-        <h1>Agent workspaces</h1>
-        <p id="hint" hidden>Open a workspace to pause the agent or take control.</p>
+        <h1 data-zh="Agent 工作区">Agent workspaces</h1>
+        <p id="hint" data-zh="打开工作区，就可以暂停任务或接管。" hidden>Open a workspace to pause the agent or take control.</p>
       </div>
-      <div id="status" class="state" role="status"><i></i><span>Connecting</span></div>
+      <div id="status" class="state" role="status"><i></i><span data-zh="连接中">Connecting</span></div>
     </header>
     <p id="feedback" role="alert" hidden></p>
-    <section id="sessions" aria-label="Connected workspaces"></section>
+    <section id="sessions" aria-label="Connected workspaces" data-zh-aria-label="已连接的工作区"></section>
     <section class="panel" id="empty-board" hidden>
       <svg aria-hidden="true" viewBox="0 0 122 84">
         <rect x="3" y="3" width="78" height="55" rx="8" stroke="#67e6c3"/>
@@ -38,9 +38,10 @@
         <path d="M41 38h78M49 32h1m5 0h1" stroke="#ff8157"/>
         <path d="m70 48 22 9-10 4-4 10Z" stroke="#ff8157" fill="#ff8157"/>
       </svg>
-      <h2>No workspaces yet</h2>
-      <p>Set your MCP client to run <code>sparemouse mcp</code>, then start a new agent session.</p>
+      <h2 data-zh="还没有工作区">No workspaces yet</h2>
+      <p><span data-zh="将 MCP 客户端配置为运行 ">Set your MCP client to run </span><code>sparemouse mcp</code><span data-zh="，然后开启新的 Agent 会话。">, then start a new agent session.</span></p>
     </section>
+    <footer><button type="button" id="language">简体中文</button></footer>
   </main>
   <template id="workspace">
     <article class="panel workspace">

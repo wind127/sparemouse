@@ -29,8 +29,8 @@ The reports are historical observations on particular versions and configuration
 
 Focus on the person who already has a coding agent or a list of links and wants to keep typing. Offer a local, disposable browser with a visible pointer, explicit control transfer and a repeatable two-sided test. Let a first-time visitor experience the tradeoff without giving a project their account, browser profile or API key. A second visitor should be able to do useful work with their own links or agent.
 
-Start with one page per process. Default to an offline fixture, explicitly choose real sites and discard browser state on exit. One person can supervise several processes from the local board. A desktop backend still needs separate input isolation, resource limits and evaluation.
+Start with one page per process. Default to an offline fixture, explicitly choose real sites and discard browser state on exit. One person can supervise several processes from the local board. In 0.2 the [optional desktop](desktop.md) adds a private display and clipboard for native tasks. A reviewable checklist and spreadsheet are the first two tasks, with [separate tests](evaluation.md#linux-desktop) for file accuracy and control.
 
 ## What would change this direction?
 
-Watch first-time users run the example without help, connect an agent, recover from a stale action and describe what is shared. Ask whether they would repeat a real task tomorrow. If handoffs rarely happen, spend the next release on reliable setup and output quality. If most tasks require installed native applications, prototype a separate desktop backend. No tracking is built into the product. GitHub stars cannot answer these questions.
+Watch first-time users run the example without help, connect an agent, recover from a stale action and describe what is shared. Ask whether they would repeat a real task tomorrow. If handoffs rarely happen, spend the next release on reliable setup and output quality. If desktop users regularly lose formatting in CSV exports, test a richer export with explicit review. No tracking is built into the product. GitHub stars cannot answer these questions.

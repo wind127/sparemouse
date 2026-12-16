@@ -119,14 +119,20 @@ for (const file of pack.files) copy(join(installed, file.path), join(app, file.p
 copy(node, join(app, 'runtime/node.exe'));
 copy(join(toolchain, 'LICENSE'), join(app, 'runtime/LICENSE'));
 
-// Keep the README's local guides and illustrations usable offline. Copy only
-// reviewed public documentation, never a developer's whole docs or results tree.
+// The optional desktop build context belongs in the ZIP only. It is never run
+// by the launcher or included in the npm package.
+const desktopFiles = ['desktop/Dockerfile', 'desktop/worker.py', 'desktop/.dockerignore'];
 for (const file of [
-  'CONTRIBUTING.md', 'SECURITY.md', 'docs/design.md', 'docs/launch.md', 'docs/mcp.md',
+  ...desktopFiles, 'CONTRIBUTING.md', 'SECURITY.md', 'docs/design.md',
+  'docs/desktop.md', 'docs/assets/desktop.jpg', 'docs/launch.md', 'docs/mcp.md', 'docs/quickstart.zh-CN.md',
   'docs/research.md', 'docs/roadmap.md', 'docs/windows.md', 'docs/assets/board.png',
-  'docs/assets/demo.gif', 'docs/assets/handoff.png', 'docs/results/full-eval.json',
+  'docs/assets/demo.gif', 'docs/assets/demo.zh-CN.gif', 'docs/assets/handoff.png', 'docs/results/full-eval.json',
+  'docs/results/browser-0.2.0.json', 'docs/results/windows-active-0.2.0.json',
   'docs/results/windows-active.json', 'docs/results/windows-control.json',
-]) copy(join(root, file), join(app, file));
+]) {
+  assert(lstatSync(join(root, file)).isFile(), 'Expected a regular file: ' + file);
+  copy(join(root, file), join(app, file));
+}
 copy(join(app, 'docs/windows.md'), join(app, 'WINDOWS.md'));
 const sourceUrl = 'https://github.com/' + pkg.repository.slice('github:'.length) + '/blob/v' + pkg.version + '/';
 const evaluation = readFileSync(join(root, 'docs/evaluation.md'), 'utf8')
@@ -154,7 +160,8 @@ const hashes = new Map();
 const privatePaths = [root, process.env.USERPROFILE].filter(Boolean)
   .flatMap(dir => [dir, dir.replaceAll('\\', '/'), dir.replaceAll('\\', '\\\\')]);
 for (const file of files(app)) {
-  assert.doesNotMatch(file, development);
+  if (file.startsWith('desktop/')) assert(desktopFiles.includes(file), 'Unexpected desktop file: ' + file);
+  else assert.doesNotMatch(file, development);
   assert.doesNotMatch(file, /\.(?:pem|pfx|key|log|tgz|zip|bak)$/i);
   if (/\.(?:exe|cmd|ps1|bat|dll|node)$/i.test(file)) {
     assert(['runtime/node.exe', 'Start SpareMouse.cmd'].includes(file), 'Unexpected binary or script: ' + file);

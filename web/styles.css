@@ -84,7 +84,7 @@ h1 { font-size: clamp(32px, 3.15vw, 48px); line-height: 1.14; letter-spacing: -.
 #screen { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: #fff; }
 #live, #keyboard, #empty { position: absolute; inset: 0; width: 100%; height: 100%; }
 #live { user-select: none; }
-#keyboard { resize: none; border: 0; opacity: 0; cursor: crosshair; overflow: hidden; touch-action: manipulation; }
+#keyboard { resize: none; border: 0; opacity: 0; cursor: crosshair; overflow: hidden; touch-action: pinch-zoom; }
 #keyboard:disabled { pointer-events: none; }
 #empty { display: grid; place-items: center; padding: 1em; background: #eff3ff; color: #303a5d; }
 .remote.owned { border-color: var(--mint); }
@@ -95,7 +95,7 @@ h1 { font-size: clamp(32px, 3.15vw, 48px); line-height: 1.14; letter-spacing: -.
   transform: translate(-3px,-3px); filter: drop-shadow(0 2px 3px #111c443a);
 }
 .pointer svg { display: block; width: 28px; height: 32px; stroke-width: 2.3; fill: currentColor; stroke: #141d36; }
-.pointer b { color: #182036; background: var(--tone); position: absolute; top: 24px; left: 18px; padding: 2px 9px; border: 1.5px solid #141d36; font-size: 13px; border-radius: 4px 12px 12px 12px; }
+.pointer b { color: #182036; background: var(--tone); position: absolute; top: 24px; left: 18px; padding: 2px 9px; border: 1.5px solid #141d36; font-size: 13px; border-radius: 4px 12px 12px 12px; white-space: nowrap; }
 .pointer.flip b { left: auto; right: 24px; }
 .pointer.high b { top: -21px; }
 .pointer.theirs { transition: left .34s cubic-bezier(.16,.8,.34,1), top .34s cubic-bezier(.16,.8,.34,1); }
@@ -112,6 +112,10 @@ h1 { font-size: clamp(32px, 3.15vw, 48px); line-height: 1.14; letter-spacing: -.
 #task { font-size: 17px; font-weight: 630; letter-spacing: -.01em; overflow-wrap: anywhere; }
 #step, footer { font-size: 14px; color: var(--soft); overflow-wrap: anywhere; }
 footer { padding: 13px 2px 24px; font-size: 13px; }
+#language { flex: none; background: none; color: var(--soft); border: 0; padding: 5px 6px; font-size: inherit; font-weight: 500; }
+#language:hover { color: var(--mint); text-decoration: underline; text-underline-offset: 3px; }
+html:lang(zh) h1, html:lang(zh) h2 { letter-spacing: 0; }
+html:lang(zh) .progress { line-height: 1.55; }
 #feedback { padding-top: 12px; color: #ffc5ad; overflow-wrap: anywhere; }
 body.expanded main { max-width: min(1000px, 116vh); }
 body.expanded .pair { display: block; }

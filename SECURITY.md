@@ -18,6 +18,14 @@ The built-in demo serves local fixtures. MCP defaults to that demo. With `--allo
 
 Chromium routing and proxy configuration restrict ordinary page requests to listed HTTP(S) origins. Service workers, WebSockets, extra tabs and automatic file downloads are unsupported. Sites requiring other origins, live sockets, enterprise proxies, certificates or a persistent login may not work. The policy trusts the browser, host resolver and allowed sites. It does not isolate the machine's entire network stack. Even a page load may have side effects. Treat returned data as untrusted, including text that tries to instruct an agent.
 
+## Optional Linux desktop
+
+Build the [desktop](docs/desktop.md) from a trusted source. The adapter uses the local Docker CLI, checks the socket or named pipe and starts the already-installed `sparemouse-desktop:0.2.0` image. The tag can be replaced locally. Trust your Docker configuration and any process with access to it. A local socket can itself lead to a remote daemon. Container isolation depends on your host and Docker configuration.
+
+The container runs as UID 10001 with no capabilities, no new privileges, a read-only root, temporary storage and resource limits. SpareMouse requests `--network=none` and publishes no ports. It sends commands and receives images and results through pipes. It shares no host input device, clipboard, display or filesystem mount. X11 applications within the same container share a display and clipboard. Treat everything in that desktop as visible to all its applications. Pausing an agent does not suspend them.
+
+The viewer's current operator can request saved UTF-8 notes and the first sheet of a saved Gnumeric workbook as CSV. The adapter restricts filenames and sizes. Check all content before use. Only the desktop container is offline. The MCP client, viewer and other tools still run outside that container. The client may forward observations and screenshots to a remote model. Avoid entering secrets. A session can end abruptly and lose unsaved work or leave an inactive container after a daemon failure.
+
 ## During handoff
 
 Pausing blocks new agent observations and actions. A scripted recipe finishes its current atomic browser call before the operator can type. A pending MCP call receives a cancellation signal. Website scripts, timers, network requests and changes already made can continue. No action can undo an earlier submission. Check visible state before retrying. After handback the agent can read the page again, including form values and any account you granted access to. Prefer a test account.

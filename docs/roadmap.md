@@ -7,11 +7,18 @@
 - A repeatable offline task, a URL-to-CSV recipe and a stdio MCP server.
 - Separate named processes for independent agents, with a private board to watch them together.
 
+## Added in 0.2
+
+- A disposable [Linux desktop](desktop.md) with Mousepad, Gnumeric and Galculator in a local container. No host directories or external network are connected.
+- Reviewed downloads of saved text and first-sheet values. The active manual operator decides when a file leaves the workspace.
+- A board that can show browser and desktop agents together, and a test covering interruption and independent shutdown.
+- English and Simplified Chinese viewer controls, including touch scrolling for manual review on a small screen.
+
 ## Next decisions
 
-### Native desktop applications
+### Richer documents
 
-The next backend under consideration is an isolated Linux desktop. The reason to build it is a concrete job the browser cannot finish, such as editing a native spreadsheet while you keep writing in another app. An initial build needs a disposable filesystem, a private display, an explicit import and export path, an off switch and the same two-sided tests. It must keep host input, host folders and the desktop clipboard separate by default. A local browser profile alone cannot provide that boundary.
+The current file boundary is deliberately narrow. Before adding workbook downloads, test whether people can review formulas, hidden sheets and metadata before taking a file out of the desktop. Collect examples of tasks that lose useful information in the current CSV.
 
 ### More parallel work
 

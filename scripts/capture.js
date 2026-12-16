@@ -9,6 +9,8 @@ import { viewer, connect } from './viewer.js';
 import { startDesk } from '../src/server.js';
 
 const ffmpeg = process.env.FFMPEG || 'ffmpeg';
+const [locale = 'en-US'] = process.argv.slice(2);
+if (!['en-US', 'zh-CN'].includes(locale)) throw new Error('Use node scripts/capture.js [en-US|zh-CN]');
 const fps = 12;
 const size = { width: 1260, height: 808 };
 const code = 'function ship(plan) {\n  return plan.tasks.map(task =>\n    "Ready · " + task\n  );\n}\n\nship(release);';
@@ -19,7 +21,8 @@ const browser = await viewer();
 let stop = false;
 let capture;
 try {
-  const page = await connect(browser, url, size);
+  const page = await connect(browser, url, size, locale);
+  assert.equal(await page.locator('html').getAttribute('lang'), locale === 'zh-CN' ? 'zh-CN' : 'en');
   await page.click('#start');
   const box = await page.locator('#edit').boundingBox();
   const pointer = (x, y) => page.mouse.move(box.x + box.width * x, box.y + box.height * y);

@@ -15,8 +15,8 @@ export async function viewer() {
   throw last;
 }
 
-export async function connect(browser, url, viewport = { width: 1280, height: 800 }) {
-  const page = await browser.newPage({ viewport });
+export async function connect(browser, url, viewport = { width: 1280, height: 800 }, locale = 'en-US') {
+  const page = await browser.newPage({ viewport, locale });
   page.setDefaultTimeout(15_000);
   await page.goto(url);
   await page.waitForFunction(() => document.querySelector('#live').naturalWidth === 960);

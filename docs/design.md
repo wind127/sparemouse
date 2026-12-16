@@ -2,7 +2,7 @@
 
 ## Outcome
 
-A person can keep editing while a browser agent works. They can stop automation, interact with the same page, and give it back. The owner of the work decides which sites to expose. The default experience is inspectable without an API key.
+A person can keep editing while an agent works in a separate browser or Linux desktop. They can stop automation, interact with the same workspace and give it back. The owner decides which sites to expose or which saved files to export. The default experience is inspectable without an API key.
 
 | Job | First action | Evidence of success |
 | --- | --- | --- |
@@ -10,6 +10,8 @@ A person can keep editing while a browser agent works. They can stop automation,
 | Turn links into a source sheet | Supply URLs | Each row carries its source and either page metadata or a visible failure. |
 | Check an app with an existing agent | Start MCP with an explicit origin | The agent reads the page, acts on current references and can ask for help. |
 | Correct a field | Take over, edit, return control | The agent cannot read or type through SpareMouse during control. A prior step cannot be replayed on the changed page. |
+| Prepare a release checklist | Start a desktop session, save a note, ask for review | The reviewer can edit the same document and keep a copy after the session ends. |
+| Supervise a browser and a desktop | Open the private board | Either agent can continue when its neighbor is paused, held by a person or closed. |
 
 ## Interaction
 
@@ -30,6 +32,8 @@ A continuous dark work surface frames a light live browser. Ink #121933, slate #
 The original dashboard idea had several task cards and a scrolling log. That competes with the only side-by-side comparison that matters. The first view instead dedicates the space to two surfaces, one action strip and a small set of explicit controls. On smaller screens the two surfaces stack.
 
 People running multiple MCP processes can open a separate board. Each preview links to its own viewer. The board polls while visible and suppresses the image on the next refresh after takeover. It never sends keystrokes or restores agent control.
+
+The Linux backend reuses the same session controller. A private X display receives pointer input and clipboard pastes. The application bar appears only for the current human operator. It keeps launching an app, saving inside it and exporting a copy as three distinct actions. Only a fixed note and the first sheet of a fixed workbook can leave through the download buttons.
 
 ## Release gates
 

@@ -8,6 +8,7 @@ import { previews } from './discovery.js';
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
+  ['/language.js', ['language.js', 'text/javascript; charset=utf-8']],
   ['/board.js', ['board.js', 'text/javascript; charset=utf-8']],
   ['/board.css', ['board.css', 'text/css; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],

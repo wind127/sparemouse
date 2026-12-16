@@ -5,6 +5,7 @@
 3. Try the **Link sheet** with `https://example.org/`. The page title should be *Example Domain*. Check the Status column for sites that need other resource origins.
 4. Connect a client using the [MCP guide](mcp.md) and request a handoff. Confirm a fresh snapshot is required when control returns.
 5. For multiple agents, check both names on the board. Pause one, keep working in the other, then close the paused client's process. Its preview should disappear.
+6. For the optional [Linux desktop](desktop.md), edit the agent's saved note, save the revision and download it. Verify the copy before ending the session.
 
 ## Troubleshooting
 

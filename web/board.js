@@ -1,3 +1,5 @@
+import { t, language, activity as localLabel } from './language.js';
+
 const $ = id => document.getElementById(id);
 const sessions = $('sessions');
 const cards = new Map();
@@ -79,16 +81,19 @@ function update(card, session) {
   const visible = mode === 'running' || mode === 'paused';
   card.root.dataset.mode = card.state.dataset.mode = mode;
   text(card.name, name);
-  text(card.state.querySelector('span'), modes[mode]);
+  text(card.state.querySelector('span'), localLabel(modes[mode]));
+  card.open.firstChild.data = t('Open', '打开');
+  card.open.title = t('Open in a new tab', '在新标签页中打开');
+  card.preview.alt = t('Workspace preview', '工作区预览');
   text(card.root.querySelector('.site'), visible ? site : '');
   text(card.root.querySelector('.engine'), engine);
-  const activity = mode === 'paused' ? reason || 'Automation paused'
-    : mode === 'human' ? 'A viewer has control'
-    : mode === 'switching' ? 'Transferring control'
-    : mode === 'error' ? 'Open the workspace for details' : label;
+  const activity = mode === 'paused' ? reason || t('Automation paused', '自动操作已暂停')
+    : mode === 'human' ? t('A viewer has control', '操作员已接管')
+    : mode === 'switching' ? t('Transferring control', '正在交接控制权')
+    : mode === 'error' ? t('Open the workspace for details', '打开工作区查看详情') : localLabel(label);
   text(card.root.querySelector('.activity'), activity);
-  const message = mode === 'human' ? 'Preview hidden during manual control'
-    : visible ? 'Waiting for a preview' : 'Preview unavailable';
+  const message = mode === 'human' ? t('Preview hidden during manual control', '人工接管中，已隐藏画面')
+    : visible ? t('Waiting for a preview', '正在等待画面') : t('Preview unavailable', '暂时无法预览');
   preview(card, visible && site && typeof session.image === 'string' ? session.image : '', message);
   card.link = viewerLink(link);
   card.open.removeAttribute('aria-disabled');
@@ -112,7 +117,7 @@ function render(list) {
   }
   $('empty-board').hidden = cards.size > 0;
   $('hint').hidden = !cards.size;
-  status(cards.size ? 'running' : '', cards.size + ' connected');
+  status(cards.size ? 'running' : '', t(cards.size + ' connected', '已连接 ' + cards.size + ' 个'));
 }
 
 let timer;
@@ -123,7 +128,7 @@ function unauthorized() {
   authorized = false;
   render([]);
   $('empty-board').hidden = true;
-  status('error', 'Link required', 'Open the full private board link from your terminal.');
+  status('error', t('Link required', '需要链接'), t('Open the full private board link from your terminal.', '请从终端打开完整的工作区总览私密链接。'));
 }
 
 async function poll() {
@@ -144,9 +149,9 @@ async function poll() {
     if (pending === controller) render(data.sessions);
   } catch {
     if (pending !== controller) return;
-    suspend('Waiting for the local connection');
+    suspend(t('Waiting for the local connection', '正在等待本机连接'));
     $('empty-board').hidden = true;
-    status('error', 'Reconnecting', 'Keep the board running in your terminal. Retrying automatically.');
+    status('error', t('Reconnecting', '重新连接中'), t('Keep the board running in your terminal. Retrying automatically.', '请保持总览服务运行。正在自动重试。'));
   } finally {
     clearTimeout(timeout);
     if (pending === controller) {
@@ -162,9 +167,14 @@ document.addEventListener('visibilitychange', () => {
     pending?.abort();
     pending = null;
     // A person may take control in the viewer while the board is backgrounded.
-    suspend('Refreshing preview');
+    suspend(t('Refreshing preview', '正在刷新预览'));
   } else void poll();
 });
 
+language(() => {
+  if (!authorized) return unauthorized();
+  clearTimeout(timer);
+  void poll();
+});
 if (authorized) void poll();
 else unauthorized();

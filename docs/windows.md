@@ -53,12 +53,14 @@ To grant access to a site, append `"--allow", "https://example.org"` to the argu
 
 The **board** command prints a private link for monitoring multiple agents. Anyone with that link can reach every session listed there. Read `SECURITY.md` in the extracted folder before granting access to real sites.
 
+The ZIP also includes an optional Linux desktop build recipe in `desktop`. That mode needs your own Docker installation with Linux containers. See `docs/desktop.md` for setup and the limits of the automated tests. The default browser and the launcher do not use Docker.
+
 ## Verify a download
 
 Compare the SHA-256 value with the checksum supplied by the publisher over a trusted channel. Run this command in the folder containing your downloaded ZIP, adjusting the version if needed.
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\sparemouse-0.1.0-windows-x64.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\sparemouse-0.2.0-windows-x64.zip
 ~~~
 
 ## Build from source
