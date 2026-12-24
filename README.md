@@ -4,7 +4,9 @@
 
 Keep coding while your AI tests a form. SpareMouse gives the agent its own browser and cursor, so you can keep your editor in focus. Watch live, take over one field, then hand back the same page.
 
-**[Install with one prompt](#install-with-one-prompt)**　·　[Windows x64](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-windows-x64.zip)　·　[Connect your AI](#connect-your-ai)　·　[简体中文](README.zh-CN.md)
+**[Install with one prompt](#install-with-one-prompt)**　·　[Windows x64](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-windows-x64.zip)　·　[Connect your AI](#connect-your-ai)　·　**English**　·　[简体中文](README.zh-CN.md)
+
+![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) ![stack](https://img.shields.io/badge/stack-Node.js%2022%2B%20%7C%20MCP-3265bc?style=flat-square) [![release](https://img.shields.io/badge/release-v0.4.0-2b7a4b?style=flat-square)](https://github.com/wind127/sparemouse/releases/tag/v0.4.0) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![Linux desktop](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml/badge.svg)](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml)
 
 [![Two cursors at work. Code appears on the left as a separate browser on the right enters three notes and prepares a CSV.](docs/assets/hero.gif)](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.mp4)
 

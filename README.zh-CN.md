@@ -4,7 +4,9 @@
 
 你在 IDE 里写代码，AI 在自己的浏览器里测表单。你不用停下打字，也不用让出鼠标。发现填错了一项，随时接管，改完再把原来的页面交还给它。
 
-**[一句话部署](#一句话部署)**　·　[下载 Windows 版](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-windows-x64.zip)　·　[接入你的 AI](#接入你的-ai)　·　[English](README.md)
+**[一句话部署](#一句话部署)**　·　[下载 Windows 版](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-windows-x64.zip)　·　[接入你的 AI](#接入你的-ai)　·　[English](README.md)　·　**简体中文**
+
+![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) ![stack](https://img.shields.io/badge/stack-Node.js%2022%2B%20%7C%20MCP-3265bc?style=flat-square) [![release](https://img.shields.io/badge/release-v0.4.0-2b7a4b?style=flat-square)](https://github.com/wind127/sparemouse/releases/tag/v0.4.0) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![Linux desktop](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml/badge.svg)](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml)
 
 [![绿色光标在左侧编辑器里写代码，橙色光标在独立浏览器里填表，最终导出三行 CSV。](docs/assets/hero.zh-CN.gif)](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-zh-CN.mp4)
 
