@@ -11,6 +11,7 @@ const usage = [
   '  sparemouse mcp [--allow ORIGIN]  Serve one agent over stdio (repeat --allow)',
   '  sparemouse mcp --name "QA"       Name this agent for the workspace board',
   '  sparemouse mcp --desktop         Use a local Linux desktop image (requires Docker)',
+  '  sparemouse mcp --windows         Request one existing Windows window (background only)',
   '  sparemouse mcp --worker --name QA  Accept assignments from a local team queue',
   '  sparemouse team [--jobs 2] [--open]  Schedule tasks in 1 to 4 parallel slots',
   '  sparemouse watch                 List private viewer links for running agents',
@@ -27,8 +28,14 @@ function permissions(args) {
   const origins = new Set();
   let name = '';
   let desktop = false;
+  let windows = false;
   let worker = false;
   for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--windows') {
+      if (windows) throw new Error('Use --windows once.');
+      windows = true;
+      continue;
+    }
     if (args[i] === '--worker') {
       if (worker) throw new Error('Use --worker once.');
       worker = true;
@@ -55,7 +62,7 @@ function permissions(args) {
     }
   }
   if (desktop && origins.size) throw new Error('The Linux desktop is offline. Remove --allow.');
-  return { pages: [...origins], name, desktop, worker };
+  return { pages: [...origins], name, desktop, worker, windows };
 }
 
 async function main([command = 'demo', ...args]) {

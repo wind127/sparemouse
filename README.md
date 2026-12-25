@@ -38,6 +38,7 @@ Use a desktop with Edge, Chrome or full Playwright Chromium. Click **Start demo*
 | Compare sources | Copying titles from 20 tabs is tedious. It's easy to miss a broken link. | [Paste up to 20 URLs](docs/team.md#collect-real-sources). Export one ordered CSV, including failed pages. |
 | Run several agents | They can overwrite each other's work or share a login. | [Use a separate worker per agent](docs/team.md#give-an-agent-a-task). Pass a chosen result to the next task. |
 | Review notes and spreadsheets | You want to check the draft in the app before keeping it. | [Open an offline Linux desktop](docs/desktop.md), edit a Gnumeric cell and export the recalculated sheet. |
+| Work in a Windows app | Your keyboard and mouse need to stay yours. | [Share one existing background window](docs/windows-native.md) with Cua Driver. Start read-only and opt into writes or images separately. Experimental, source checkout only. |
 
 ## Two agents, one budget
 

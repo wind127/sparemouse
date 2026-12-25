@@ -6,7 +6,7 @@ If you have the Codex CLI, select **Connect AI → Copy setup prompt** in the de
 Set up Codex MCP via https://github.com/wind127/sparemouse/blob/main/INSTALL.md
 ```
 
-Each MCP server process starts a temporary browser or, with `--desktop`, an [offline Linux desktop](desktop.md). Your client launches the process and talks to it over standard input and output. Closing that connection closes the workspace. Two chats that reuse one server process share that workspace.
+Each MCP server process defaults to a temporary browser. Other modes are an [offline Linux desktop](desktop.md) with `--desktop` and an experimental [existing Windows window](windows-native.md) with `--windows` from source. Your client uses standard input and output. Closing the connection ends the workspace and leaves any attached Windows app open. Two chats reusing one server process share that workspace.
 
 ## Choose the browser's scope
 

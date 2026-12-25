@@ -43,13 +43,13 @@ function makeCard() {
   return card;
 }
 
-function preview(card, image, message) {
+function preview(card, image, message, mimeType) {
   text(card.placeholder.querySelector('span'), message);
   if (card.image === image) return;
   card.image = image;
   card.preview.hidden = !image;
   card.placeholder.hidden = !!image;
-  if (image) card.preview.src = 'data:image/jpeg;base64,' + image;
+  if (image) card.preview.src = (mimeType === 'image/png' ? 'data:image/png;base64,' : 'data:image/jpeg;base64,') + image;
   else card.preview.removeAttribute('src');
 }
 
@@ -81,7 +81,7 @@ function update(card, session) {
   text(card.root.querySelector('.activity'), activity);
   const message = mode === 'human' ? t('Preview hidden during manual control', '人工接管中，已隐藏画面')
     : visible ? t('Waiting for a preview', '正在等待画面') : t('Preview unavailable', '暂时无法预览');
-  preview(card, visible && site && typeof session.image === 'string' ? session.image : '', message);
+  preview(card, visible && site && typeof session.image === 'string' ? session.image : '', message, session.mimeType);
   card.link = viewerLink(link);
   card.open.removeAttribute('aria-disabled');
   card.open.disabled = !card.link;

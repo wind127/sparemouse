@@ -1,0 +1,11 @@
+{
+  "name": "sparemouse-windows",
+  "private": true,
+  "type": "module",
+  "os": ["win32"],
+  "cpu": ["x64", "arm64"],
+  "dependencies": {
+    "@trycua/cua-driver": "0.86.0",
+    "koffi": "3.5.1"
+  }
+}

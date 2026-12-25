@@ -1,5 +1,7 @@
 # Install SpareMouse 0.4.0
 
+For the optional **Windows native background** experiment, follow the [source guide](docs/windows-native.md). The v0.4.0 downloads predate this feature. [Windows 原生后台操作指南](docs/windows-native.md#中文指南)
+
 [中文快速上手](docs/quickstart.zh-CN.md) · [Copy a setup prompt / 复制部署提示词](docs/prompts.md) · [Troubleshooting](docs/launch.md#troubleshooting)
 
 **For a person.** On Windows 11 x64, extract the [ZIP](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-windows-x64.zip) and double-click **Start SpareMouse.cmd**. If you have Node.js 22.13+ and a desktop browser, this command works across Windows, macOS and Linux.

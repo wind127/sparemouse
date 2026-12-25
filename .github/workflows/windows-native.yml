@@ -1,0 +1,39 @@
+name: Windows background
+
+on:
+  push:
+    paths:
+      - 'windows/**'
+      - 'src/**'
+      - 'bin/**'
+      - 'test/windows-*'
+      - '.github/workflows/windows-native.yml'
+      - 'package*.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inbox-apps:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm ci --prefix windows --ignore-scripts
+      - name: Windows Calculator in the background
+        id: calculator
+        env:
+          SPAREMOUSE_OS_SMOKE: '1'
+        run: python -I -B -X utf8 test/windows-live.py calc
+      - name: Windows Notepad in the background
+        if: ${{ !cancelled() && steps.calculator.outcome != 'skipped' }}
+        env:
+          SPAREMOUSE_OS_SMOKE: '1'
+        run: python -I -B -X utf8 test/windows-live.py notepad

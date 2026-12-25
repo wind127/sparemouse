@@ -9,6 +9,8 @@ const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/private.js', ['private.js', 'text/javascript; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
+  ['/windows.js', ['windows.js', 'text/javascript; charset=utf-8']],
+  ['/windows.css', ['windows.css', 'text/css; charset=utf-8']],
   ['/language.js', ['language.js', 'text/javascript; charset=utf-8']],
   ['/team.js', ['team.js', 'text/javascript; charset=utf-8']],
   ['/team.css', ['team.css', 'text/css; charset=utf-8']],
@@ -57,16 +59,19 @@ function stream(desk, response, client) {
   });
   desk.on('state', state).on('frame', frame).on('pointer', pointer);
   state();
-  frame(desk.frame);
+  if (desk.frame) frame(desk.frame);
 }
 
 export async function startDesk({ kind = 'demo', pages = [], pace = 1, name = '', desktop = false,
-  worker = false, jobs = 2, managed = false } = {}) {
+  worker = false, jobs = 2, managed = false, windows = false, openWindows } = {}) {
+  if (windows && (kind !== 'mcp' || worker || desktop || managed || pages.length)) {
+    throw new Error('Windows requires its own MCP session without --worker, --desktop or --allow.');
+  }
   const board = kind === 'board';
   if (worker && kind !== 'mcp') throw new Error('Only MCP workspaces accept assignments.');
   const team = kind === 'team' ? new (await import('./team.js')).Team({ jobs,
     launch: options => startDesk({ ...options, managed: true, pace }) }) : null;
-  const desk = board || team ? null : new Desk({ pace, name, desktop, managed });
+  const desk = board || team ? null : new Desk({ pace, name, desktop, managed, windows, openWindows });
   let inbox;
   const secret = randomBytes(32).toString('hex');
   const server = createServer(async (request, response) => {
@@ -87,7 +92,7 @@ export async function startDesk({ kind = 'demo', pages = [], pace = 1, name = ''
     try {
       if (method === 'GET' && assets.has(url)) {
         const [file, type] = assets.get(url);
-        const target = url === '/' && (board || team) ? kind + '.html' : file;
+        const target = url === '/' && windows ? 'windows.html' : url === '/' && (board || team) ? kind + '.html' : file;
         const bytes = await readFile(new URL('../web/' + target, import.meta.url));
         response.writeHead(200, { 'Content-Type': type });
         return response.end(bytes);
@@ -118,7 +123,12 @@ export async function startDesk({ kind = 'demo', pages = [], pace = 1, name = ''
         catch (error) { return end(409, { error: error.message }); }
       }
       if (method === 'GET' && url === '/preview' && kind === 'mcp') {
-        const { id, mode, label, reason, engine, url: current } = desk.view(client);
+        const { id, mode, label, reason, engine, url: current, windows: native } = desk.view(client);
+        if (native) {
+          const image = mode === 'running' && native.snapshot?.image;
+          return end(200, { id, mode, label, reason, engine, site: mode === 'running' ? native.target.app : '',
+            image: image?.data || '', mimeType: image?.mimeType });
+        }
         const visible = mode === 'running' || mode === 'paused';
         return end(200, { id, mode, label, reason, engine, ...(visible && inbox ? { pointer: desk.pointer } : {}),
           site: visible ? new URL(current).hostname : '', image: visible ? desk.frame?.toString('base64') : '' });

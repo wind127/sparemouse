@@ -34,6 +34,7 @@ Node 22.13 or later is required. SpareMouse tries the matching Playwright headle
 | [src/team.js](src/team.js), [worker discovery](src/team-workers.js) and [inbox](src/worker.js) | Queue limits, assignments, expiry and handoff |
 | [src/proxy.js](src/proxy.js) | Optional loopback CONNECT filter |
 | [src/desktop.js](src/desktop.js) and [desktop](desktop) | Optional local Docker lifecycle, X11 worker, native input and saved-file export |
+| [src/windows.js](src/windows.js) and [Windows guide](docs/windows-native.md) | Optional Windows driver process, window approval, background actions and native checks |
 | [web](web) | Scratchpad, viewer, task controls and board |
 | [demo](demo) and [src/sheet.js](src/sheet.js) | Offline example and link-sheet recipe |
 

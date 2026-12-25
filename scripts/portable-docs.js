@@ -3,6 +3,7 @@ export const guides = [
   'CONTRIBUTING.md', 'SECURITY.md', 'docs/design.md', 'docs/desktop.md', 'docs/evaluation.md',
   'docs/launch.md', 'docs/mcp.md', 'docs/network.md', 'docs/prompts.md', 'docs/quickstart.zh-CN.md',
   'docs/research.md', 'docs/roadmap.md', 'docs/team.md', 'docs/team-evaluation.md', 'docs/windows.md',
+  'docs/windows-native.md',
 ];
 
 export const evidence = [

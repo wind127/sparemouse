@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import test from 'node:test';
+
+async function transport(timeout = 1000) {
+  const { connectDriver } = await import('../src/windows.js');
+  const events = [];
+  const child = new EventEmitter();
+  child.connected = true;
+  child.send = msg => { events.push(msg); };
+  child.kill = () => { child.killed = true; child.emit('exit', 1); };
+  const ready = connectDriver(child, {
+    onCrash: err => events.push(err.message), onPause: () => events.push('pause'),
+  }, timeout);
+  child.emit('message', { ready: true });
+  return { app: await ready, child, events };
+}
+
+test('only one native call in flight, suspension does not queue behind a blocked read', async () => {
+  const { app, child, events } = await transport();
+  const pending = app.observe();
+  await assert.rejects(app.observe(), /progress/);
+  app.suspend();
+  assert.deepEqual(events.map(e => e.method), ['observe', 'suspend']);
+  child.emit('message', { error: 'Window changed.' });
+  await assert.rejects(pending, /Window changed/);
+  const close = app.close();
+  child.emit('exit', 0);
+  await close;
+  assert.equal(events.at(-1).method, 'close');
+});
+
+test('an unavailable target is reported even without pending MCP work', async () => {
+  const { app, child, events } = await transport();
+  child.emit('message', { blocked: true });
+  assert.deepEqual(events, ['pause']);
+  const call = app.act({ type: 'click', ref: 'w1' });
+  child.emit('exit', 1);
+  await assert.rejects(call, /stopped/i);
+  assert.ok(/stopped/i.test(events.at(-1)));
+  await app.close();
+});
+
+test('a hung driver is terminated, with no reconnect or automatic write retries', async () => {
+  const { app, child, events } = await transport(30);
+  await assert.rejects(app.act({ type: 'click', ref: 'w1' }), /stopped|timed out/);
+  assert.equal(child.killed, true);
+  await assert.rejects(app.observe());
+  await app.close();
+  assert.equal(events.filter(e => e.method === 'act').length, 1);
+});

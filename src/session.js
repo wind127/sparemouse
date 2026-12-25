@@ -11,7 +11,7 @@ function message(error) {
   return String(error?.message || 'Browser operation failed.').split(/\r?\n/)[0].slice(0, 280);
 }
 
-/** One browser, one writer. No waiting queue of agent actions to replay after a handoff. */
+/** One workspace, one writer. No waiting queue of agent actions to replay after a handoff. */
 export class Session extends EventEmitter {
   #browser;
   #active;
@@ -21,19 +21,22 @@ export class Session extends EventEmitter {
   #owner = '';
   #closed = false;
   #pace;
+  #target;
+  #snapshot;
 
-  constructor({ browser, kind, origins, pace = 1, desktop = false }) {
+  constructor({ browser, kind, origins, pace = 1, desktop = false, windows = false }) {
     super();
     this.#browser = browser;
     this.desktop = desktop;
+    this.windows = windows;
     this.#pace = pace;
     this.id = randomUUID();
     this.kind = kind;
     this.origins = [...origins];
-    this.mode = kind === 'mcp' ? 'running' : 'ready';
+    this.mode = windows ? 'paused' : kind === 'mcp' ? 'running' : 'ready';
     this.epoch = 0;
     this.note = '';
-    this.reason = '';
+    this.reason = windows ? 'Select a background window in the private viewer.' : '';
     this.label = kind === 'mcp' ? 'Waiting for the first tool call' : '';
     this.rows = [];
     this.error = '';
@@ -48,11 +51,16 @@ export class Session extends EventEmitter {
     const { id, kind, epoch, label, error } = this;
     return {
       ...this.status(), id, kind, epoch, label, error,
-      rowCount: this.rows.length, writer: this.mode === 'human' && client === this.#owner
+      rowCount: this.rows.length, writer: this.mode === 'human' && client === this.#owner,
+      ...(this.windows ? { windows: { target: this.#target, snapshot: this.#snapshot } } : {})
     };
   }
 
   #change(mode) {
+    if (this.windows && mode !== 'running') {
+      this.#snapshot = undefined;
+      this.#browser.suspend();
+    }
     this.mode = mode;
     this.epoch++;
     this.#invalidate();
@@ -129,6 +137,7 @@ export class Session extends EventEmitter {
       return value;
     } catch (error) {
       if (epoch !== this.epoch) throw new Error('Control changed. An action may have completed. Inspect before continuing.');
+      if (this.windows) await this.pauseWindow('Operation interrupted. Check the app before resuming.');
       if (request?.aborted) {
         this.label = 'Request cancelled. Inspect before continuing.';
         this.emit('change');
@@ -143,14 +152,25 @@ export class Session extends EventEmitter {
     this.#idle();
     this.#invalidate();
     const revision = this.#revision;
-    const snapshot = await this.#agentCall(signal => this.#browser.observe(signal), request);
+    let snapshot = await this.#agentCall(signal => this.#browser.observe(signal), request);
     requireState(revision === this.#revision, 'Document changed. Inspect again.');
     this.#observed = true;
+    if (this.windows) {
+      if (!this.#target.screen) snapshot = { ...snapshot, image: undefined };
+      this.label = 'Waiting for the next step';
+      this.#snapshot = snapshot;
+      this.emit('change');
+    }
     return { ...snapshot, revision: this.#revision, note: this.note };
   }
 
   async picture(revision, request) {
     this.#current(revision);
+    if (this.windows) {
+      request?.throwIfAborted();
+      requireState(this.#target.screen && this.#snapshot?.image, 'No approved window image. Use the controls from inspect.');
+      return this.#snapshot.image;
+    }
     const image = await this.#agentCall(signal => this.#browser.screenshot(signal), request);
     this.#current(revision);
     return image;
@@ -159,15 +179,48 @@ export class Session extends EventEmitter {
   async perform(revision, action, request) {
     this.#current(revision);
     this.#idle();
+    if (this.windows) {
+      requireState(this.#target.write && ['click', 'fill', 'type'].includes(action?.type), 'Action not authorized.');
+      this.#snapshot = undefined;
+    }
     this.#invalidate();
     const labels = { goto: 'Opening a page', click: 'Clicking an element', fill: 'Filling a field',
       type: 'Typing', move: 'Moving the pointer', point: 'Clicking a point', press: 'Pressing a key', scroll: 'Scrolling' };
     requireState(Object.hasOwn(labels, action?.type), 'Unsupported action.');
     this.label = labels[action.type];
     this.emit('change');
-    await this.#agentCall(signal => this.#browser.act(action, signal), request);
+    const result = await this.#agentCall(signal => this.#browser.act(action, signal), request);
+    if (this.windows && !['confirmed', 'unverifiable'].includes(result?.effect)) {
+      await this.pauseWindow('Check the last action in the app. Do not repeat it automatically.');
+      return result;
+    }
     this.label = 'Waiting for the next step';
     this.emit('change');
+    return result;
+  }
+
+  // Operator-only. A grant cannot be switched to a new window in the same MCP session.
+  async windowCommand({ command, epoch, key, write, screen }) {
+    requireState(this.windows && !this.#closed && this.epoch === epoch, 'Window controls have changed.');
+    if (command === 'revoke') {
+      this.#target = undefined;
+      return this.close();
+    }
+    requireState(!this.#target && this.mode === 'paused', 'Start a new session to select another window.');
+    if (command === 'windows') return { choices: await this.#exclusive(() => this.#browser.list()) };
+    requireState(command === 'authorize' && typeof key === 'string' &&
+      typeof write === 'boolean' && typeof screen === 'boolean', 'Select a window and its permissions.');
+    const grant = await this.#exclusive(() => this.#browser.attach({ key, write, screen }));
+    requireState(!this.#closed && this.epoch === epoch, 'Window controls have changed.');
+    this.#target = grant;
+    this.reason = '';
+    this.#change('running');
+  }
+
+  async pauseWindow(reason = 'Window unavailable or active. Check it before resuming.') {
+    if (!this.windows || this.#closed || this.mode !== 'running') return;
+    this.reason = reason;
+    await this.control({ target: 'paused', epoch: this.epoch });
   }
 
   async requestHelp(revision, reason, request) {
@@ -183,17 +236,27 @@ export class Session extends EventEmitter {
   /** Operator only. Invalidate permissions before waiting for already-dispatched input. */
   async control({ target, epoch, note = '' }, client) {
     requireState(!this.#closed && this.epoch === epoch, 'The controls changed. Try again.');
+    requireState(!this.windows || this.#target, 'Select a window in the private viewer first.');
     const transitions = { running: ['paused', 'human'], paused: ['running', 'human'], human: ['paused', 'running'] };
     requireState(transitions[this.mode]?.includes(target), 'That action is unavailable right now.');
     requireState(typeof note === 'string' && note.length <= 500, 'Keep the handoff note under 500 characters.');
     if (this.mode === 'human' && target === 'running') {
       requireState(this.#owner === client, 'Another viewer has control. Pause before switching viewers.');
     }
+    const previous = this.mode;
     this.#change('switching');
     const fence = this.epoch;
     this.#controller?.abort();
     await this.#active?.catch(() => {});
     if (this.#closed || this.epoch !== fence) return;
+    if (this.windows && target === 'running') {
+      try { await this.#exclusive(() => this.#browser.resume()); }
+      catch (error) {
+        if (!this.#closed && this.epoch === fence) this.#change(previous);
+        throw error;
+      }
+      if (this.#closed || this.epoch !== fence) return;
+    }
     this.#owner = target === 'human' ? client : '';
     if (target === 'running') {
       this.note = note.trim();
@@ -204,6 +267,7 @@ export class Session extends EventEmitter {
   }
 
   async input({ epoch, action }, client) {
+    requireState(!this.windows, 'Use the Windows application directly during manual control.');
     requireState(!this.#closed && this.mode === 'human' && epoch === this.epoch && this.#owner === client,
       'Take control before sending input.');
     return this.#exclusive(signal => this.#browser.input(action, signal));

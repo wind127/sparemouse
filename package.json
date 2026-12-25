@@ -21,12 +21,16 @@
     "mcp-server",
     "playwright"
   ],
-  "files": ["bin", "src", "web", "demo", "README.md", "INSTALL.md", "LICENSE"],
+  "files": [
+    "bin", "src", "web", "demo", "README.md", "INSTALL.md", "LICENSE",
+    "windows/*.js", "windows/package.json", "windows/npm-shrinkwrap.json"
+  ],
   "engines": { "node": ">=22.13.0" },
   "scripts": {
     "start": "node bin/sparemouse.js",
     "test": "node --test --test-concurrency=1 test/*.test.js",
     "test:desktop": "node --test --test-concurrency=1 test/*.integration.js",
+    "windows:install": "npm ci --prefix windows --ignore-scripts --no-audit --no-fund",
     "eval": "node scripts/evaluate.js",
     "eval:team": "node scripts/evaluate-team.js",
     "doctor": "node bin/sparemouse.js doctor",

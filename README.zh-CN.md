@@ -38,6 +38,7 @@ npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse
 | 调研和比价 | 开了 20 个标签，复制标题费时，还容易漏掉坏链接 | [一次粘贴最多 20 个网址](docs/quickstart.zh-CN.md#并行整理网页)，按顺序导出 CSV，失败的网址也保留 |
 | 让多个 Agent 分工 | 共用浏览器，容易串账号、覆盖彼此的输入 | [每个 Agent 一个工作区](docs/quickstart.zh-CN.md#给自己的-agent-指派任务)，只把选中的文字结果交给下一个任务 |
 | 复核文档和表格 | 想在应用里改完草稿、核对金额再下载 | [打开离线 Linux 桌面](docs/desktop.md)，在 Gnumeric 里改数量，导出重算后的表格 |
+| 操作本机 Windows 应用 | 想把鼠标和键盘留给自己 | [通过 Cua Driver 共享一个后台窗口](docs/windows-native.md#中文指南)。默认只读，点击与输入、截图分别授权。实验功能，需从源码使用。 |
 
 ## 两个 Agent 共享预算
 

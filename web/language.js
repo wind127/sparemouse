@@ -40,6 +40,14 @@ export function language(changed) {
 }
 
 const labels = new Map([
+  ['Select a background window in the private viewer.', '请在私有查看页中选择后台窗口。'],
+  ['Window unavailable or active. Check it before resuming.', '窗口不可用或已到前台，请先核实再继续。'],
+  ['Window is unavailable. Check the target before resuming.', '窗口不可用，请先检查目标窗口再继续。'],
+  ['Check the last action in the app. Do not repeat it automatically.', '请在应用中核实上一步操作。不要自动重试。'],
+  ['Operation interrupted. Check the app before resuming.', '操作中断，请检查应用状态再继续。'],
+  ['Refresh and select one window.', '请刷新列表并重新选择窗口。'],
+  ['Window changed. Refresh and select again.', '窗口发生变化，请刷新后重新选择。'],
+  ['Another SpareMouse agent is already using that window.', '另一个 SpareMouse 会话已经在使用该窗口。'],
   ['Ready', '就绪'], ['Running', '运行中'], ['Paused', '已暂停'], ['Switching control', '正在切换控制权'],
   ['Your turn', '由你操作'], ['Complete', '已完成'], ['Stopped', '已停止'], ['Closed', '已关闭'],
   ['Manual control', '人工接管中'], ['Switching', '切换中'], ['Connecting', '连接中'],

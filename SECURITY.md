@@ -25,6 +25,15 @@ Chromium routing and proxy configuration restrict ordinary page requests to list
 
 With the optional [HTTPS proxy setting](docs/network.md), the browser sends allowed HTTPS destinations through a temporary authenticated loopback filter and the local proxy you select. Trust that proxy and your machine's certificate store. The proxy sees target hosts, ports and traffic timing. Plain HTTP origins you allow still connect directly. Keep the setting unset if you do not need it.
 
+## Optional Windows host window
+
+The experimental [Windows mode](docs/windows-native.md) operates **a real window in your signed-in account**. The operator chooses one existing background window through the authenticated viewer. It starts with no grant. Button invocation and text edits require a separate checkbox, as do images. A viewer link or board link is a privileged capability. Anyone with that access can see eligible window titles when selecting a window and grant access. Keep it private.
+
+- The grant covers the window, including document changes inside it. It does not restrict what an app can do after a button is invoked. A text edit can replace the whole document. Share only trusted, non-sensitive windows. Screen images and control values may reach your model and its logs.
+- The adapter uses a specific window, fresh UI Automation controls and background delivery. It never requests foreground control or restores minimized windows. An app can activate itself. Visibility and foreground checks before, during and after operations can miss brief transitions. A detected conflict pauses access. Wait for **Your turn** before editing the real app. Already dispatched input may still complete.
+- Closing a viewer tab leaves the grant in effect. Revoke it or stop the MCP connection. Revocation stops this workspace. It does not undo changes or close the app. The per-window mutex coordinates SpareMouse processes only. Another MCP server, a shell or a local user has independent capabilities.
+- The optional Windows runtime uses pinned native packages and a separate Node process. It is not a security sandbox. Run it at ordinary user privileges. Do not use privileged, payment, credential or other sensitive windows.
+
 ## Optional Linux desktop
 
 Build the [desktop](docs/desktop.md) from a trusted source. The adapter uses the local Docker CLI and checks the socket or named pipe. It requests the local `sparemouse-desktop:0.3.0` image with pulling disabled. If Docker reports that this image is missing, it also tries the local `sparemouse-desktop:0.2.0`. Both tags can be replaced locally. Trust your Docker configuration and any process with access to it. A local socket can itself lead to a remote daemon. Container isolation depends on your host and Docker configuration.

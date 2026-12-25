@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { createBrowser } from './browser.js';
 import { Session } from './session.js';
+import { createWindows } from './windows.js';
 import { collect, csv, sources, tableCsv } from './sheet.js';
 import { fixtures, runDemo } from '../demo/index.js';
 
@@ -12,12 +13,14 @@ export class Desk extends EventEmitter {
   #closing = false;
   #loading = false;
   #generation = 0;
+  #openWindows;
 
-  constructor({ pace = 1, name = '', desktop = false, managed = false } = {}) {
+  constructor({ pace = 1, name = '', desktop = false, managed = false, windows = false, openWindows = createWindows } = {}) {
     super();
     this.name = name;
     this.managed = managed;
     this.desktop = desktop;
+    if (windows) this.#openWindows = openWindows;
     this.#pace = pace;
     this.setMaxListeners(0);
   }
@@ -29,6 +32,21 @@ export class Desk extends EventEmitter {
 
   async open(kind = 'demo', pages = []) {
     if (this.#loading || this.#closing) throw new Error('Browser is starting or closing.');
+    if (this.#openWindows) {
+      if (this.session || kind !== 'mcp' || pages.length || this.desktop || this.managed) {
+        throw new Error('Windows requires a separate MCP workspace.');
+      }
+      const browser = await this.#openWindows({
+        onPause: () => this.session?.pauseWindow(),
+        onCrash: error => this.session?.fail(error),
+      });
+      this.url = 'about:blank';
+      this.engine = browser.name;
+      this.session = new Session({ browser, kind, windows: true, origins: [] });
+      this.session.on('change', () => this.emit('state'));
+      this.emit('state');
+      return;
+    }
     if (this.desktop && (kind !== 'mcp' || pages.length)) throw new Error('Desktop workspaces are offline and use MCP.');
     const list = kind === 'links' ? sources(pages) : { urls: [], origins: pages };
     const offline = !this.desktop && (kind === 'demo' || (kind === 'mcp' && !list.origins.length));
@@ -92,6 +110,9 @@ export class Desk extends EventEmitter {
     const session = this.session;
     if (this.#closing || this.#loading || body?.id !== session.id) throw new Error('The workspace has changed.');
     switch (body.command) {
+      case 'windows':
+      case 'authorize':
+      case 'revoke': return session.windowCommand(body);
       case 'control': return session.control(body, client);
       case 'input': return session.input(body, client);
       case 'notes': return { text: await session.savedFile('notes', body.epoch, client) };

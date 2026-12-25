@@ -13,6 +13,24 @@ function headings(path) {
 
 const homepages = ['README.md', 'README.zh-CN.md'];
 
+test('the optional Windows runtime ships source and pinned dependencies only', () => {
+  for (const file of ['windows/*.js', 'windows/package.json', 'windows/npm-shrinkwrap.json']) {
+    assert.ok(pkg.files.includes(file), file);
+  }
+  const lock = JSON.parse(readFileSync('windows/npm-shrinkwrap.json', 'utf8'));
+  const native = JSON.parse(readFileSync('windows/package.json', 'utf8'));
+  assert.deepEqual(native.dependencies, lock.packages[''].dependencies);
+  for (const [name, version] of Object.entries(native.dependencies)) {
+    assert.equal(pkg.dependencies[name], undefined);
+    assert.equal(lock.packages['node_modules/' + name].version, version);
+  }
+  for (const [key, record] of Object.entries(lock.packages)) {
+    if (!key) continue;
+    assert.match(record.resolved, /^https:\/\/registry\.npmjs\.org\//);
+    assert.match(record.integrity, /^sha512-/);
+  }
+});
+
 test('portable guides include their evidence and link back to the matching source release', () => {
   const markdown = [...homepages, 'INSTALL.md', 'WINDOWS.md', ...guides];
   const included = new Set([...markdown, 'LICENSE', ...evidence]
