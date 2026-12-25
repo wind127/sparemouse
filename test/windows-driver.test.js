@@ -5,7 +5,7 @@ const sample = { pid: 240, windowId: 981343n, appName: 'calc.exe', title: 'Examp
 const button = { role: 'Button', actions: ['invoke'], automation_id: 'btn7', label: 'Seven', enabled: true };
 const edit = { role: 'Edit', actions: ['set_value'], enabled: true, is_password: false, label: 'Text' };
 
-async function fixture(rows = [button, edit]) {
+async function fixture(rows = [button, edit], nativeGuard) {
   const { WindowsDriver } = await import('../windows/driver.js');
   const fixture = { rows, requests: [], serial: 0, identity: 'birth-1', safe: true, windows: [sample],
     metadata: {}, result: { structuredJson: JSON.stringify({ effect: 'confirmed', route: 'accessibility',
@@ -15,7 +15,10 @@ async function fixture(rows = [button, edit]) {
     async callTool(tool, json) {
       const args = JSON.parse(json);
       fixture.requests.push({ tool, args });
-      if (tool !== 'get_window_state') return fixture.result;
+      if (tool !== 'get_window_state') {
+        await fixture.duringWrite?.();
+        return fixture.result;
+      }
       await fixture.beforeRead?.();
       const id = 's' + ++fixture.serial;
       return { structuredJson: JSON.stringify({
@@ -32,7 +35,7 @@ async function fixture(rows = [button, edit]) {
     safe() { return fixture.safe; },
     lock() { fixture.locked = true; return () => { fixture.locked = false; }; },
   };
-  fixture.driver = new WindowsDriver(api, guard);
+  fixture.driver = new WindowsDriver(api, nativeGuard || guard);
   fixture.approve = async (options = { write: true, screen: false }) => {
     const [choice] = await fixture.driver.list();
     await fixture.driver.attach({ key: choice.key, ...options });
@@ -127,6 +130,37 @@ test('only valid window captures are shared, no screen fallback or implicit acti
     assert.equal(result.controls[0].label, 'Seven');
     assert.equal(f.requests.length, 1);
   }
+});
+
+test('the UWP input shield is allowed only during native dispatch, never at a boundary or over a focus change', async () => {
+  const { windowGuard } = await import('../windows/guard.js');
+  let enabled = true, active = 700;
+  const guard = windowGuard({
+    owner: id => ({ pid: BigInt(id) === sample.windowId ? sample.pid : 7, thread: 4 }),
+    started: () => 1n, acquire: () => () => {},
+    foreground: () => active, visible: () => true, enabled: () => enabled, iconic: () => false, cloaked: () => 0,
+  });
+  const f = await fixture([button], guard);
+  const snapshot = await f.approve();
+  f.duringWrite = () => {
+    enabled = false; // Cua temporarily disables the packaged app during UIA Invoke.
+    assert.equal(f.driver.safe(), true);
+    active = Number(sample.windowId);
+    assert.equal(f.driver.safe(), false, 'even a shielded target must remain in the background');
+    active = 700;
+    enabled = true;
+  };
+  const click = snap => f.driver.act({ type: 'click', ref: snap.controls[0].ref });
+  assert.equal((await click(snapshot)).effect, 'confirmed');
+  const next = await f.driver.observe();
+  enabled = false;
+  assert.equal(f.driver.safe(), false);
+  await assert.rejects(click(next));
+  assert.equal(f.requests.filter(r => r.tool === 'click').length, 1);
+  enabled = true;
+  f.duringWrite = () => { enabled = false; };
+  await assert.rejects(click(await f.driver.observe()), /unavailable/);
+  assert.equal(f.driver.safe(), false, 'persistent disable must block observations and subsequent input');
 });
 
 test('uncertain or refused input is reported without retrying or exposing Cua diagnostics', async () => {

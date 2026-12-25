@@ -64,6 +64,7 @@ export class WindowsDriver {
   #target;
   #unlock;
   #suspended = true;
+  #dispatching = false;
   #serial = 0;
 
   constructor(api, guard) {
@@ -103,7 +104,7 @@ export class WindowsDriver {
   }
 
   safe() {
-    return !this.#target || this.#suspended || this.#guard.safe(this.#target);
+    return !this.#target || this.#suspended || this.#guard.safe(this.#target, this.#dispatching);
   }
 
   #ready() {
@@ -177,7 +178,12 @@ export class WindowsDriver {
     if (type === 'fill') args.value = text;
     if (type === 'type') args.text = text;
     const name = { click: 'click', fill: 'set_value', type: 'type_text' }[type];
-    const result = await this.#api.callTool(name, JSON.stringify(args));
+    // During a UIA call Cua can disable a XAML window to prevent activation.
+    // No other request can run here. Both #ready checks require enabled=true.
+    let result;
+    this.#dispatching = true;
+    try { result = await this.#api.callTool(name, JSON.stringify(args)); }
+    finally { this.#dispatching = false; }
     this.#ready();
     const report = JSON.parse(result.structuredJson || '{}');
     const unexpected = report.route === 'global_input' || report.delivery?.mode === 'foreground';

@@ -9,13 +9,13 @@ export function windowGuard(api) {
       const created = api.started(pid);
       if (created) return [pid, created, owner.thread, windowId].join('-');
     },
-    safe({ pid, windowId }) {
+    safe({ pid, windowId }, dispatching = false) {
       if (watch?.poll()) notified = true;
       if (notified) return false;
       const active = api.foreground();
       if (!active || BigInt(active) === windowId || api.owner(windowId).pid !== pid) return false;
       const front = api.owner(active).pid;
-      return Boolean(front && front !== pid && api.visible(windowId) && api.enabled(windowId) &&
+      return Boolean(front && front !== pid && api.visible(windowId) && (dispatching || api.enabled(windowId)) &&
         !api.iconic(windowId) && api.cloaked(windowId) === 0);
     },
     rearm() {

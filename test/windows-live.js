@@ -61,6 +61,8 @@ async function calculator(snapshot, handback) {
       await delay(150);
       const status = await call('status');
       if (status.mode === 'paused') {
+        const outcome = JSON.parse(result.content[0].text);
+        console.log('Guard paused', status.reason, outcome.effect, outcome.error || outcome.observationError || '');
         await call('inspect', {}, true);
         await handback();
         snapshot = await call('inspect');

@@ -36,6 +36,7 @@ foreground = bind("GetForegroundWindow", w.HWND)
 gui = bind("GetGUIThreadInfo", w.BOOL, w.DWORD, c.POINTER(Gui))
 owner = bind("GetWindowThreadProcessId", w.DWORD, w.HWND, c.POINTER(w.DWORD))
 visible = bind("IsWindowVisible", w.BOOL, w.HWND)
+enabled = bind("IsWindowEnabled", w.BOOL, w.HWND)
 windows = bind("EnumWindows", w.BOOL, enum, w.LPARAM)
 children = bind("EnumChildWindows", w.BOOL, w.HWND, enum, w.LPARAM)
 title = bind("GetWindowTextW", c.c_int, w.HWND, w.LPWSTR, c.c_int)
@@ -158,6 +159,7 @@ def observe(kind, pid, hwnd):
     monitor = hook(3, 3, None, changed, 0, 0, 0)  # EVENT_SYSTEM_FOREGROUND
     assert monitor
     samples = 0
+    disabled = 0
     inspected = False
     message = w.MSG()
     try:
@@ -173,6 +175,7 @@ def observe(kind, pid, hwnd):
                 u.TranslateMessage(c.byref(message))
                 u.DispatchMessageW(c.byref(message))
             samples += 1
+            disabled += int(not enabled(hwnd))
             for i, value in enumerate(snapshot()):
                 changes[i] += int(value != initial[i])
             # Simulate one operator review only on this isolated test desktop.
@@ -191,6 +194,8 @@ def observe(kind, pid, hwnd):
     print(output)
     print(exe.name, "samples", samples, "foreground/focus/cursor/clipboard changes", changes,
           "foreground events", len(events), events[:8], flush=True)
+    print("Samples during temporary UIA input shield:", disabled, "still enabled after operation:", bool(enabled(hwnd)))
+    assert enabled(hwnd), "Window left disabled after native dispatch"
     assert not job.returncode, "Real MCP check failed"
     assert samples and not any(changes), "Unexpected desktop interference"
     assert len(events) == output.count("Guard paused and test operator handed back") == int(inspected), (
