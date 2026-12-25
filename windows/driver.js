@@ -120,6 +120,7 @@ export class WindowsDriver {
   }
 
   resume() {
+    this.#guard.rearm();
     this.#suspended = false;
     try { this.#ready(); }
     catch (error) { this.suspend(); throw error; }

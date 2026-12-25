@@ -117,11 +117,12 @@ def observe(kind, pid):
     monitor = hook(3, 3, None, changed, 0, 0, 0)  # EVENT_SYSTEM_FOREGROUND
     assert monitor
     samples = 0
+    inspected = False
     message = w.MSG()
     try:
         job = subprocess.Popen(["node", "test/windows-live.js", kind, str(pid), str(started)],
                                creationflags=subprocess.CREATE_NO_WINDOW,
-                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         until = time.monotonic() + 100
         while job.poll() is None:
             if time.monotonic() > until:
@@ -133,14 +134,26 @@ def observe(kind, pid):
             samples += 1
             for i, value in enumerate(snapshot()):
                 changes[i] += int(value != initial[i])
+            # Simulate one operator review only on this isolated test desktop.
+            # An actual focus change, a second event or a Notepad event always fails.
+            if kind == "calc" and len(events) == 1 and not inspected and not any(changes):
+                first = events[0]
+                if (first["target"] and not first["foreground_changed"] and not first["focus_changed"]
+                        and time.time_ns() // 1_000_000 - started - first["ms"] >= 100):
+                    job.stdin.write(b"REVIEWED\n")
+                    job.stdin.flush()
+                    inspected = True
             time.sleep(0.005)
     finally:
         unhook(monitor)
-    print(job.stdout.read().decode("utf-8", "replace"))
+    output = job.stdout.read().decode("utf-8", "replace")
+    print(output)
     print(exe.name, "samples", samples, "foreground/focus/cursor/clipboard changes", changes,
           "foreground events", len(events), events[:8], flush=True)
     assert not job.returncode, "Real MCP check failed"
-    assert samples and not any(changes) and not events, "Unexpected desktop interference"
+    assert samples and not any(changes), "Unexpected desktop interference"
+    assert len(events) == output.count("Guard paused and test operator handed back") == int(inspected), (
+        "Every foreground notification must block the agent until an independent handback")
     if kind == "notepad":
         assert target(pid) == hwnd
         editor = child(hwnd, None, "Edit", None)

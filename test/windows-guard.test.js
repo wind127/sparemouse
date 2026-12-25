@@ -45,3 +45,30 @@ test('the same native window cannot be claimed by a second worker', async () => 
   unlock();
   assert.equal(state.handlesClosed, 1);
 });
+
+test('a foreground notification stays latched even when direct samples miss it', async () => {
+  const { windowGuard } = await import('../windows/guard.js');
+  const pending = [];
+  let closed = 0;
+  const guard = windowGuard({
+    owner: id => ({ pid: id === 99n ? 240 : 7 }),
+    foreground: () => 700, visible: () => true, enabled: () => true, iconic: () => false, cloaked: () => 0,
+    acquire: () => () => { closed++; },
+    watch(target) {
+      assert.equal(target.pid, 240);
+      return {
+        poll() { return pending.shift(); },
+        close() { closed++; },
+      };
+    },
+  });
+  const unlock = guard.lock(w);
+  assert.ok(guard.safe(w));
+  pending.push(true);
+  assert.equal(guard.safe(w), false);
+  assert.equal(guard.safe(w), false, 'cannot silently clear a brief conflict');
+  guard.rearm();
+  assert.equal(guard.safe(w), true);
+  unlock();
+  assert.equal(closed, 2);
+});

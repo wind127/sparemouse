@@ -15,6 +15,26 @@ permissions:
   contents: read
 
 jobs:
+  windows-11:
+    runs-on: windows-11-arm
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          architecture: arm64
+      - run: npm ci --ignore-scripts
+      - run: npm run windows:install
+      - name: Check the ARM64 driver process and inbox app availability
+        run: |
+          node --input-type=module -e "import { createWindows } from './src/windows.js'; const driver = await createWindows({}); await driver.list(); await driver.close(); console.log(process.arch, 'SDK ready')"
+          Get-AppxPackage -Name Microsoft.WindowsCalculator | Select-Object Name, Version
+          Get-AppxPackage -Name Microsoft.WindowsNotepad | Select-Object Name, Version
+          python --version
+
   inbox-apps:
     runs-on: windows-2025
     timeout-minutes: 8

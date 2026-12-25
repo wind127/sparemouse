@@ -36,7 +36,7 @@ async function step(snapshot, ref, type, text) {
   return result.snapshot;
 }
 
-async function calculator(snapshot) {
+async function calculator(snapshot, handback) {
   const number = (snap, n) => snap.controls.some(row =>
     [row.value, row.label].some(s => s && new RegExp('^(?:Display is )?' + n + '[.,]?$').test(s.trim())) && !row.ref);
   // The classic Windows Server Calculator uses numeric control IDs.
@@ -50,7 +50,28 @@ async function calculator(snapshot) {
     if (!button) console.log('Calculator controls', snapshot.controls.map(c => [c.role, c.automationId, c.label, c.actions]));
     assert.ok(button, 'Missing Calculator button ' + key);
     console.log('Calculator key', key);
-    snapshot = await step(snapshot, button.ref, 'click');
+    if (key === '7') {
+      // Classic Win32 buttons can emit one foreground event on the very first
+      // Invoke even when the observer console retains the keyboard. Do not
+      // replay that click. The product must pause and require the test operator.
+      const result = await client.callTool({ name: 'windows_step', arguments: {
+        revision: snapshot.revision, action: { type: 'click', ref: button.ref },
+      } });
+      await delay(150);
+      const status = await call('status');
+      if (status.mode === 'paused') {
+        await call('inspect', {}, true);
+        await handback();
+        snapshot = await call('inspect');
+        assert.ok(number(snapshot, 7), 'First input must have landed exactly once');
+        console.log('Guard paused and test operator handed back');
+      } else {
+        assert.equal(status.mode, 'running');
+        assert.ok(!result.isError);
+        snapshot = JSON.parse(result.content[0].text).snapshot;
+        assert.ok(snapshot);
+      }
+    } else snapshot = await step(snapshot, button.ref, 'click');
     await delay(120);
   }
   const fresh = await call('inspect');
@@ -98,7 +119,17 @@ try {
   await call('picture', { revision: snap.revision }, true);
   const fresh = await call('inspect');
   assert.notEqual(fresh.revision, snap.revision);
-  if (kind === 'calc') await calculator(fresh);
+  if (kind === 'calc') await calculator(fresh, async () => {
+    const approved = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('No independent review')), 4000);
+      process.stdin.once('data', data => { clearTimeout(timer); resolve(data.toString().trim()); });
+    });
+    process.stdin.pause();
+    assert.equal(approved, 'REVIEWED');
+    state = await fetch(url.origin + '/state', { headers }).then(res => res.json());
+    assert.equal(state.mode, 'paused');
+    await command('control', { target: 'running', note: 'Check the first digit without repeating it.' });
+  });
   else await notepad(fresh);
   await command('revoke');
   await call('inspect', {}, true);
