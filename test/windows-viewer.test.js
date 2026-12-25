@@ -20,10 +20,18 @@ test('Windows operator authorizes one background window, takes over and revokes 
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   assert.equal((await fetch(origin + '/command', { method: 'POST' })).status, 401);
   assert.equal(await page.locator('#authorize').isDisabled(), true);
+  fake.readOnly = true;
   await page.click('#refresh');
   await page.waitForSelector('#window option:nth-child(2)', { state: 'attached' });
   assert.equal(await page.locator('#authorize').isDisabled(), true);
   await page.selectOption('#window', { index: 1 });
+  assert.equal(await page.isDisabled('#write'), true);
+  assert.match(await page.locator('#write-note').innerText(), /只读/);
+  fake.readOnly = false;
+  await page.click('#refresh');
+  await page.waitForFunction(() => !document.querySelector('#window').disabled && !document.querySelector('#window').value);
+  await page.selectOption('#window', { index: 1 });
+  assert.equal(await page.isDisabled('#write'), false);
   assert.equal(await page.isChecked('#write'), false);
   assert.equal(await page.isChecked('#screen'), false);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

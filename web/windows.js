@@ -63,7 +63,12 @@ function render(next) {
   $('refresh').disabled = !active;
   $('window').disabled = !active || !choices.length;
   $('authorize').disabled = !active || !$('window').value;
-  $('write').disabled = $('screen').disabled = !active;
+  const choice = choices[$('window').value];
+  $('write').disabled = !active || !choice?.canWrite;
+  $('screen').disabled = !active || !choice;
+  $('write-note').textContent = choice && !choice.canWrite
+    ? t('Read only. This window type may take focus on input.', '只读。此类窗口在输入时可能抢占焦点。')
+    : t('Filling a field can replace a whole document.', '填写操作可能替换整个文档。');
   $('title').textContent = target ? target.app + ' · ' + (snapshot?.title || target.title) : '';
   $('scope').textContent = (target?.write ? t('Clicks and text', '点击与文字输入') : t('Read only', '只读')) +
     (target?.screen ? t(' · Images shared', ' · 共享截图') : t(' · No images', ' · 不共享截图'));

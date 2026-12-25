@@ -48,6 +48,7 @@ const labels = new Map([
   ['Refresh and select one window.', '请刷新列表并重新选择窗口。'],
   ['Window changed. Refresh and select again.', '窗口发生变化，请刷新后重新选择。'],
   ['Another SpareMouse agent is already using that window.', '另一个 SpareMouse 会话已经在使用该窗口。'],
+  ['Only read access is available for this window.', '此窗口只能授予只读权限。'],
   ['Ready', '就绪'], ['Running', '运行中'], ['Paused', '已暂停'], ['Switching control', '正在切换控制权'],
   ['Your turn', '由你操作'], ['Complete', '已完成'], ['Stopped', '已停止'], ['Closed', '已关闭'],
   ['Manual control', '人工接管中'], ['Switching', '切换中'], ['Connecting', '连接中'],

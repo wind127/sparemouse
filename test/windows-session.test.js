@@ -109,3 +109,33 @@ test('a controls-only approval withholds images even if the native adapter suppl
   await assert.rejects(session.picture(snap.revision));
   await assert.rejects(session.perform(snap.revision, fill));
 });
+
+test('the board receives only the opted-in image, with no controls or stale preview after handoff', async t => {
+  const { service, session, command, approve } = await setup(t);
+  const { origin, hash } = new URL(service.url);
+  const preview = async () => {
+    const res = await fetch(origin + '/preview', { headers: { Authorization: 'Bearer ' + hash.slice(1),
+      'X-Viewer': 'sparemouse-board' } });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.doesNotMatch(JSON.stringify(body), /secret-choice|Draft|controls|windowId/);
+    return body;
+  };
+  assert.equal((await fetch(origin + '/preview')).status, 401);
+  assert.equal((await preview()).image, '');
+  await approve();
+  const first = await session.inspect();
+  const visible = await preview();
+  assert.equal(visible.site, 'Editor');
+  assert.equal(visible.image, first.image.data);
+  assert.equal(visible.mimeType, 'image/png');
+  for (const target of ['paused', 'human', 'running']) {
+    await command('control', { target });
+    assert.equal((await preview()).image, '');
+  }
+  await session.inspect();
+  await command('revoke');
+  const closed = await preview();
+  assert.equal(closed.image, '');
+  assert.equal(closed.site, '');
+});

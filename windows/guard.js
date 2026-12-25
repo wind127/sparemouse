@@ -3,6 +3,12 @@
 export function windowGuard(api) {
   let watch, notified = false;
   return {
+    canWrite({ windowId }) {
+      // WPF UIA peers may call Focus even on a background Invoke or SetValue.
+      // Retain inspection but never dispatch to these or unidentified hosts.
+      const name = api.className(windowId);
+      return Boolean(name && !name.startsWith('HwndWrapper'));
+    },
     identity({ pid, windowId }) {
       const owner = api.owner(windowId);
       if (!owner.thread || owner.pid !== pid) return;
@@ -39,6 +45,7 @@ export async function createGuard() {
   const kernel = koffi.load('kernel32.dll');
   const dwm = koffi.load('dwmapi.dll');
   const thread = user.func('uint32_t GetWindowThreadProcessId(uintptr_t, uint32_t *)');
+  const className = user.func('int GetClassNameW(uintptr_t, void *, int)');
   const attribute = dwm.func('int32_t DwmGetWindowAttribute(uintptr_t, uint32_t, uint32_t *, uint32_t)');
   const open = kernel.func('uintptr_t OpenProcess(uint32_t, int, uint32_t)');
   const times = kernel.func('int GetProcessTimes(uintptr_t, uint64_t *, uint64_t *, uint64_t *, uint64_t *)');
@@ -55,6 +62,11 @@ export async function createGuard() {
     visible: user.func('int IsWindowVisible(uintptr_t)'),
     enabled: user.func('int IsWindowEnabled(uintptr_t)'),
     iconic: user.func('int IsIconic(uintptr_t)'),
+    className(id) {
+      const text = Buffer.alloc(512);
+      const length = className(id, text, 256);
+      if (length > 0 && length < 255) return text.toString('utf16le', 0, length * 2);
+    },
     owner(id) {
       const pid = new Uint32Array(1);
       return { thread: thread(id, pid), pid: pid[0] };

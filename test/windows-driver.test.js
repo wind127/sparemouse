@@ -31,6 +31,7 @@ async function fixture(rows = [button, edit], nativeGuard) {
     }
   };
   const guard = {
+    canWrite() { return fixture.writable !== false; },
     identity() { return fixture.identity; },
     safe() { return fixture.safe; },
     lock() { fixture.locked = true; return () => { fixture.locked = false; }; },
@@ -86,6 +87,20 @@ test('only fresh, scoped controls reach Cua with explicit background delivery', 
   assert.ok(f.requests.every(r => !r.args.include_screenshot));
 });
 
+test('a read-only host cannot be granted input by a forged viewer request or a stale selection', async () => {
+  const f = await fixture();
+  let [choice] = await f.driver.list();
+  assert.equal(choice.canWrite, true);
+  f.writable = false;
+  await assert.rejects(f.driver.attach({ key: choice.key, write: true, screen: false }));
+  [choice] = await f.driver.list();
+  assert.equal(choice.canWrite, false);
+  await assert.rejects(f.driver.attach({ key: choice.key, write: true, screen: false }));
+  const view = await f.approve({ write: false, screen: false });
+  assert.ok(view.controls.every(c => !c.ref));
+  assert.ok(f.requests.every(r => r.tool === 'get_window_state'));
+});
+
 test('read-only mode, secrets, title bar, disabled and unverified controls get no actions', async () => {
   const ro = await fixture();
   const read = await ro.approve({ write: false, screen: false });
@@ -93,7 +108,8 @@ test('read-only mode, secrets, title bar, disabled and unverified controls get n
   await assert.rejects(ro.driver.act({ type: 'click', ref: 'w1' }));
   const f = await fixture([{ ...edit, value: 'private', is_password: true }, { role: 'TitleBar' },
     { ...button, parent_index: 1 }, { ...button, enabled: false }, { ...button, actions: [] },
-    { ...edit, is_password: undefined }, { ...button, label: 'Close', automation_id: 'Close' }]);
+    { ...edit, is_password: undefined, value: 'private' }, { ...button, label: 'Close', automation_id: 'Close' },
+    { ...button, label: 'private', parent_index: 0 }, { role: 'Text', label: 'private', parent_index: 0 }]);
   const snap = await f.approve();
   assert.ok(snap.controls.every(c => !c.ref));
   assert.doesNotMatch(JSON.stringify(snap), /private/);
@@ -105,7 +121,9 @@ test('a changed element, active window, minimized window, modal or new owner sto
     f => { f.rows = [{ ...button, label: 'Submit' }]; },
     f => { f.safe = false; },
     f => { f.identity = 'new'; },
+    f => { f.writable = false; },
     f => { f.metadata.window_id = 546; },
+    f => { f.metadata.window_title = 'Another document'; },
     f => { f.metadata.owned_windows = [{ window_id: 907 }]; },
     f => { f.metadata.window_enabled = false; },
     f => { f.beforeRead = () => { f.safe = false; }; },
@@ -136,6 +154,7 @@ test('the UWP input shield is allowed only during native dispatch, never at a bo
   const { windowGuard } = await import('../windows/guard.js');
   let enabled = true, active = 700;
   const guard = windowGuard({
+    className: () => 'ApplicationFrameWindow',
     owner: id => ({ pid: BigInt(id) === sample.windowId ? sample.pid : 7, thread: 4 }),
     started: () => 1n, acquire: () => () => {},
     foreground: () => active, visible: () => true, enabled: () => enabled, iconic: () => false, cloaked: () => 0,
@@ -172,6 +191,21 @@ test('uncertain or refused input is reported without retrying or exposing Cua di
     const result = await f.driver.act({ type: 'click', ref: snap.controls[0].ref });
     assert.equal(result.effect, effect === 'mystery' ? 'unknown' : effect);
     assert.doesNotMatch(JSON.stringify(result), /private|launch_app/);
+    assert.equal(f.requests.filter(r => r.tool === 'click').length, 1);
+  }
+});
+
+test('a success without explicit background evidence is treated as unknown and never replayed', async () => {
+  for (const change of [
+    { delivery: { mode: 'foreground' } }, { delivery: { mode: 'unknown' } },
+    { delivery: undefined }, { route: 'global_input' }, { route: undefined }, { route: 'new-mode' },
+  ]) {
+    const f = await fixture();
+    const snap = await f.approve();
+    f.result = { structuredJson: JSON.stringify({ effect: 'confirmed', route: 'accessibility',
+      delivery: { mode: 'background' }, ...change }) };
+    const result = await f.driver.act({ type: 'click', ref: snap.controls[0].ref });
+    assert.equal(result.effect, 'unknown');
     assert.equal(f.requests.filter(r => r.tool === 'click').length, 1);
   }
 });

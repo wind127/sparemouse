@@ -5,8 +5,9 @@ const w = { pid: 240, windowId: 99n };
 async function fixture() {
   const { windowGuard } = await import('../windows/guard.js');
   const state = { visible: true, enabled: true, cloaked: 0, active: 500, pid: w.pid,
-    birth: 12n, iconic: false, handlesClosed: 0 };
+    birth: 12n, iconic: false, handlesClosed: 0, className: 'ApplicationFrameWindow' };
   const guard = windowGuard({
+    className: () => state.className,
     foreground: () => state.active,
     owner: id => ({ thread: 77, pid: BigInt(id) === w.windowId ? state.pid : 78 }),
     visible: () => state.visible, enabled: () => state.enabled, iconic: () => state.iconic,
@@ -36,6 +37,18 @@ test('a Windows target must be a real, enabled background window of the selected
   assert.equal(guard.safe({ ...w, pid: 78, windowId: 452n }), false, 'foreground sibling');
   state.birth = undefined;
   assert.equal(guard.identity(w), undefined);
+});
+
+test('WPF hosts and windows of unknown class cannot be approved for input', async () => {
+  const { state, guard } = await fixture();
+  assert.equal(guard.canWrite(w), true);
+  state.className = 'Notepad';
+  assert.equal(guard.canWrite(w), true);
+  for (const name of ['HwndWrapper[App.exe;;test]', '', undefined]) {
+    state.className = name;
+    assert.equal(guard.canWrite(w), false);
+    assert.equal(guard.safe(w), true, 'read access remains available');
+  }
 });
 
 test('the same native window cannot be claimed by a second worker', async () => {

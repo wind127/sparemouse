@@ -5,7 +5,7 @@ export function nativeFixture() {
     state.trigger = onPause;
     return {
       name: 'Windows · Cua Driver',
-      list: async () => [{ key: 'secret-choice', pid: 77, title: 'Draft', app: 'Editor' }],
+      list: async () => [{ key: 'secret-choice', pid: 77, title: 'Draft', app: 'Editor', canWrite: !state.readOnly }],
       async attach({ key, write, screen }) {
         if (key !== 'secret-choice') throw new Error('Invalid choice');
         state.paused = false;
