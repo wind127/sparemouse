@@ -79,50 +79,16 @@ def run(kind):
             time.sleep(0.1)
         assert hwnd and app.poll() is None, "App did not create a unique window"
         time.sleep(0.6)
-        initial = snapshot()
-        assert initial[0] and initial[0] != hwnd, "No independent foreground window, refusing input"
-        changes = [0, 0, 0, 0]
-        events = []
-
-        @event
-        def changed(_, code, window, obj, index, thread, tick):
-            events.append(window == hwnd)
-
-        monitor = hook(3, 3, None, changed, 0, 0, 0)  # EVENT_SYSTEM_FOREGROUND
-        assert monitor
-        samples = 0
-        message = w.MSG()
-        try:
-            job = subprocess.Popen(["node", "test/windows-live.js", kind, str(app.pid)],
-                                   creationflags=subprocess.CREATE_NO_WINDOW,
-                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-            until = time.monotonic() + 100
-            while job.poll() is None:
-                if time.monotonic() > until:
-                    job.kill()
-                    raise TimeoutError("Native smoke timed out")
-                while u.PeekMessageW(c.byref(message), None, 0, 0, 1):
-                    u.TranslateMessage(c.byref(message))
-                    u.DispatchMessageW(c.byref(message))
-                samples += 1
-                for i, value in enumerate(snapshot()):
-                    changes[i] += int(value != initial[i])
-                time.sleep(0.005)
-        finally:
-            unhook(monitor)
-        print(job.stdout.read().decode("utf-8", "replace"))
-        print(exe.name, "samples", samples, "foreground/focus/cursor/clipboard changes", changes,
-              "foreground events", len(events), "target activations", sum(events), flush=True)
-        assert not job.returncode, "Real MCP check failed"
-        assert samples and not any(changes) and not events, "Unexpected desktop interference"
-        if kind == "notepad":
-            assert target(app.pid) == hwnd
-            editor = child(hwnd, None, "Edit", None)
-            assert editor, "Expected the classic Notepad edit control"
-            buf, count = c.create_unicode_buffer(256), c.c_size_t()
-            assert read(editor, 0x000D, len(buf), c.addressof(buf), 2, 1000, c.byref(count))
-            assert buf.value == "SpareMouse 后台输入 17 × 23 = 391", "Unexpected Notepad contents"
-            print("Independent WM_GETTEXT matched the exact Unicode text.")
+        print(exe.name, "during setup, OS has independent foreground:", bool(foreground() and foreground() != hwnd))
+        # A brand-new hosted desktop may start with no foreground window or
+        # Calculator as the active app. Give the CI observer its own console.
+        # No focus API is used. Only start MCP after a separate window exists.
+        monitor = subprocess.run(
+            [sys.executable, "-I", "-B", "-X", "utf8", __file__, kind, str(app.pid)],
+            creationflags=subprocess.CREATE_NEW_CONSOLE, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, timeout=115)
+        print(monitor.stdout.decode("utf-8", "replace"))
+        assert monitor.returncode == 0, "Observer rejected the run"
     finally:
         # Only the process created for this run. Never find/close by app name.
         if app.poll() is None:
@@ -130,6 +96,60 @@ def run(kind):
         app.wait(timeout=5)
 
 
+def observe(kind, pid):
+    exe = Path("win32calc.exe" if kind == "calc" else "notepad.exe")
+    hwnd = target(pid)
+    assert hwnd
+    time.sleep(1)
+    initial = snapshot()
+    assert initial[0] and initial[0] != hwnd, "No independent foreground window, refusing input"
+    changes = [0, 0, 0, 0]
+    events = []
+
+    @event
+    def changed(_, code, window, obj, index, thread, tick):
+        events.append(window == hwnd)
+
+    monitor = hook(3, 3, None, changed, 0, 0, 0)  # EVENT_SYSTEM_FOREGROUND
+    assert monitor
+    samples = 0
+    message = w.MSG()
+    try:
+        job = subprocess.Popen(["node", "test/windows-live.js", kind, str(pid)],
+                               creationflags=subprocess.CREATE_NO_WINDOW,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        until = time.monotonic() + 100
+        while job.poll() is None:
+            if time.monotonic() > until:
+                job.kill()
+                raise TimeoutError("Native smoke timed out")
+            while u.PeekMessageW(c.byref(message), None, 0, 0, 1):
+                u.TranslateMessage(c.byref(message))
+                u.DispatchMessageW(c.byref(message))
+            samples += 1
+            for i, value in enumerate(snapshot()):
+                changes[i] += int(value != initial[i])
+            time.sleep(0.005)
+    finally:
+        unhook(monitor)
+    print(job.stdout.read().decode("utf-8", "replace"))
+    print(exe.name, "samples", samples, "foreground/focus/cursor/clipboard changes", changes,
+          "foreground events", len(events), "target activations", sum(events), flush=True)
+    assert not job.returncode, "Real MCP check failed"
+    assert samples and not any(changes) and not events, "Unexpected desktop interference"
+    if kind == "notepad":
+        assert target(pid) == hwnd
+        editor = child(hwnd, None, "Edit", None)
+        assert editor, "Expected the classic Notepad edit control"
+        buf, count = c.create_unicode_buffer(256), c.c_size_t()
+        assert read(editor, 0x000D, len(buf), c.addressof(buf), 2, 1000, c.byref(count))
+        assert buf.value == "SpareMouse 后台输入 17 × 23 = 391", "Unexpected Notepad contents"
+        print("Independent WM_GETTEXT matched the exact Unicode text.")
+
+
 if __name__ == "__main__":
-    assert len(sys.argv) == 2 and sys.argv[1] in ("calc", "notepad")
-    run(sys.argv[1])
+    assert sys.argv[1] in ("calc", "notepad")
+    if len(sys.argv) == 2:
+        run(sys.argv[1])
+    else:
+        observe(sys.argv[1], int(sys.argv[2]))
