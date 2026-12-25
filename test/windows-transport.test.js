@@ -49,3 +49,17 @@ test('a hung driver is terminated, with no reconnect or automatic write retries'
   await app.close();
   assert.equal(events.filter(e => e.method === 'act').length, 1);
 });
+
+test('cancelling an action signals the worker during validation and drains the call', async () => {
+  const { app, child, events } = await transport();
+  const controller = new AbortController();
+  const pending = app.act({ type: 'click', ref: 'w7' }, controller.signal);
+  controller.abort();
+  assert.deepEqual(events.map(e => e.method), ['act', 'suspend']);
+  await assert.rejects(app.observe(), /progress/);
+  child.emit('message', { error: 'Interrupted' });
+  await assert.rejects(pending, /Interrupted/);
+  const close = app.close();
+  child.emit('exit', 0);
+  await close;
+});

@@ -39,12 +39,20 @@ export function connectDriver(child, { onPause, onCrash }, timeout = 15_000) {
     return call.promise;
   }
 
+  async function interruptible(method, args, signal) {
+    signal?.throwIfAborted();
+    const cancel = () => app.suspend();
+    signal?.addEventListener('abort', cancel, { once: true });
+    try { return await request(method, args); }
+    finally { signal?.removeEventListener('abort', cancel); }
+  }
+
   const app = {
     name: 'Windows · Cua Driver',
     list: () => request('list'),
     attach: options => request('attach', options),
-    observe: () => request('observe'),
-    act: action => request('act', action),
+    observe: signal => interruptible('observe', undefined, signal),
+    act: (action, signal) => interruptible('act', action, signal),
     suspend() { if (!closed && !closing) send({ method: 'suspend' }); },
     resume: () => request('resume'),
     async close() {
