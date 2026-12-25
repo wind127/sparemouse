@@ -1,6 +1,34 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
+import manifest from '../windows/package.json' with { type: 'json' };
+
+test('native child gets Windows paths without client secrets or driver overrides', async () => {
+  const { driverEnvironment } = await import('../src/windows.js');
+  const env = driverEnvironment({ SystemRoot: 'system', TEMP: 'temp', Path: 'path',
+    OPENAI_API_KEY: 'private', GITHUB_TOKEN: 'private', CUA_DRIVER_EMBEDDED: '0',
+    NODE_OPTIONS: '--inspect', NODE_PATH: 'other', DO_NOT_TRACK: '0' });
+  assert.deepEqual(env, { SystemRoot: 'system', TEMP: 'temp', Path: 'path', DO_NOT_TRACK: '1' });
+});
+
+test('only the pinned local native packages can start a driver', async () => {
+  const { verifyPackages } = await import('../windows/installation.js');
+  for (const arch of ['x64', 'arm64']) {
+    const versions = {
+      ...manifest.dependencies,
+      ['@trycua/cua-driver-win32-' + arch + '-msvc']: manifest.dependencies['@trycua/cua-driver'],
+      ['@koromix/koffi-win32-' + arch]: manifest.dependencies.koffi,
+    };
+    let changed;
+    const read = async url => {
+      const name = url.pathname.split('/windows/node_modules/')[1].replace('/package.json', '');
+      assert.ok(versions[name]);
+      return JSON.stringify({ name, version: name === changed ? '0.0.1' : versions[name] });
+    };
+    await verifyPackages(arch, read);
+    for (changed of Object.keys(versions)) await assert.rejects(verifyPackages(arch, read));
+  }
+});
 
 async function transport(timeout = 1000) {
   const { connectDriver } = await import('../src/windows.js');

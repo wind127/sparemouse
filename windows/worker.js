@@ -1,10 +1,12 @@
 import { WindowsDriver, DriverError } from './driver.js';
 import { createGuard } from './guard.js';
+import { verifyPackages } from './installation.js';
 
 // Never pass native stderr, application titles from other windows, or error
 // details back through the agent's stdio channel.
 async function run() {
   if (!process.send || process.platform !== 'win32') throw new Error();
+  await verifyPackages(process.arch);
   const { CuaDriver } = await import('@trycua/cua-driver');
   const guard = await createGuard();
   const api = CuaDriver.create({ embedded: true });

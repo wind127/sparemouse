@@ -91,13 +91,22 @@ export function connectDriver(child, { onPause, onCrash }, timeout = 15_000) {
   return startup.promise;
 }
 
+// The independent native process needs Windows paths, never MCP client
+// credentials, runtime overrides or inherited Node preload scripts.
+export function driverEnvironment(source) {
+  const paths = new Set(['SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP', 'PATH', 'APPDATA', 'LOCALAPPDATA',
+    'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'PROGRAMDATA', 'PROGRAMFILES', 'PROGRAMFILES(X86)']);
+  const entries = Object.entries(source).filter(([key]) => paths.has(key.toUpperCase()));
+  return { ...Object.fromEntries(entries), DO_NOT_TRACK: '1' };
+}
+
 export function createWindows(options) {
   if (process.platform !== 'win32' || !['x64', 'arm64'].includes(process.arch)) {
     throw new Error('Windows native mode requires Windows x64 or ARM64.');
   }
   const child = fork(new URL('../windows/worker.js', import.meta.url), [], {
     windowsHide: true, execArgv: [], stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
-    env: { ...process.env, DO_NOT_TRACK: '1', NODE_OPTIONS: '', NODE_PATH: '' },
+    env: driverEnvironment(process.env),
   });
   return connectDriver(child, options);
 }
