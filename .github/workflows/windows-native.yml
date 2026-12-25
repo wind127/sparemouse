@@ -15,9 +15,21 @@ permissions:
   contents: read
 
 jobs:
-  windows-11:
-    runs-on: windows-11-arm
+  inbox-apps:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            arch: x64
+            apps: classic
+          - os: windows-11-arm
+            arch: arm64
+            apps: modern
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 8
+    env:
+      SPAREMOUSE_INBOX: ${{ matrix.apps }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -25,28 +37,14 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          architecture: arm64
+          architecture: ${{ matrix.arch }}
       - run: npm ci --ignore-scripts
       - run: npm run windows:install
-      - name: Check the ARM64 driver process and inbox app availability
+      - name: Record inbox app versions
+        if: matrix.apps == 'modern'
         run: |
-          node --input-type=module -e "import { createWindows } from './src/windows.js'; const driver = await createWindows({}); await driver.list(); await driver.close(); console.log(process.arch, 'SDK ready')"
           Get-AppxPackage -Name Microsoft.WindowsCalculator | Select-Object Name, Version
           Get-AppxPackage -Name Microsoft.WindowsNotepad | Select-Object Name, Version
-          python --version
-
-  inbox-apps:
-    runs-on: windows-2025
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-      - run: npm ci --ignore-scripts
-      - run: npm ci --prefix windows --ignore-scripts
       - name: Windows Calculator in the background
         id: calculator
         env:

@@ -12,6 +12,7 @@ import { running } from '../src/discovery.js';
 const [kind, id, start] = process.argv.slice(2);
 assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
+assert.equal(process.env.SPAREMOUSE_OS_SMOKE, '1');
 assert.equal(process.platform, 'win32');
 assert.ok(['calc', 'notepad'].includes(kind) && /^\d+$/.test(id));
 process.env.SPAREMOUSE_RUNTIME_DIR = await mkdtemp(join(tmpdir(), 'sparemouse-ci-'));
@@ -39,15 +40,15 @@ async function step(snapshot, ref, type, text) {
 async function calculator(snapshot, handback) {
   const number = (snap, n) => snap.controls.some(row =>
     [row.value, row.label].some(s => s && new RegExp('^(?:Display is )?' + n + '[.,]?$').test(s.trim())) && !row.ref);
-  // The classic Windows Server Calculator uses numeric control IDs.
+  // Try the classic control ID or the packaged Calculator's UIA ID.
   const keys = [
-    ['7', /^(7|Seven)$/i, '137'], ['+', /^(\+|Add|Plus)$/i, '93'],
-    ['8', /^(8|Eight)$/i, '138'], ['=', /^(=|Equals?)$/i, '121'],
+    ['7', /^(7|Seven)$/i, '137', 'num7Button'], ['+', /^(\+|Add|Plus)$/i, '93', 'plusButton'],
+    ['8', /^(8|Eight)$/i, '138', 'num8Button'], ['=', /^(=|Equals?)$/i, '121', 'equalButton'],
   ];
-  for (const [key, label, id] of keys) {
+  for (const [key, label, classic, modern] of keys) {
     const buttons = snapshot.controls.filter(c => c.actions?.includes('click'));
-    const button = buttons.find(row => label.test(row.label)) || buttons.find(row => row.automationId === id);
-    if (!button) console.log('Calculator controls', snapshot.controls.map(c => [c.role, c.automationId, c.label, c.actions]));
+    const button = buttons.find(row => [classic, modern].includes(row.automationId)) || buttons.find(row => label.test(row.label));
+    if (!button) console.log('Calculator controls', snapshot.controls.map(c => [c.role, c.automationId, c.actions]));
     assert.ok(button, 'Missing Calculator button ' + key);
     console.log('Calculator key', key);
     if (key === '7') {
@@ -67,7 +68,7 @@ async function calculator(snapshot, handback) {
         console.log('Guard paused and test operator handed back');
       } else {
         assert.equal(status.mode, 'running');
-        assert.ok(!result.isError);
+        assert.ok(!result.isError, result.content[0].text);
         snapshot = JSON.parse(result.content[0].text).snapshot;
         assert.ok(snapshot);
       }
@@ -82,6 +83,7 @@ async function calculator(snapshot, handback) {
 
 async function notepad(snapshot) {
   const editors = snapshot.controls.filter(c => ['Edit', 'Document'].includes(c.role) && c.actions?.includes('fill'));
+  if (editors.length !== 1) console.log('Notepad controls', snapshot.controls.map(c => [c.role, c.automationId, c.actions]));
   assert.equal(editors.length, 1, 'Expected the blank Notepad document');
   const value = 'SpareMouse 后台输入 17 × 23 = 391';
   const readback = await step(snapshot, editors[0].ref, 'fill', value);
@@ -108,7 +110,8 @@ try {
     state = result.state;
     return result;
   }
-  const targets = (await command('windows')).choices.filter(row => row.pid === Number(id));
+  const targets = (await command('windows')).choices.filter(row => row.pid === Number(id) &&
+    (process.env.SPAREMOUSE_INBOX === 'classic' || (kind === 'calc' ? row.title === 'Calculator' : row.title.includes('SpareMouse-'))));
   assert.equal(targets.length, 1, 'Expected one eligible background window for ' + kind);
   await command('authorize', { key: targets[0].key, write: true, screen: false });
   const snap = await call('inspect');

@@ -6,14 +6,17 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from uuid import uuid4
 
 if (sys.platform != "win32" or os.environ.get("GITHUB_ACTIONS") != "true"
         or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted"
-        or os.environ.get("SPAREMOUSE_OS_SMOKE") != "1"):
+        or os.environ.get("SPAREMOUSE_OS_SMOKE") != "1"
+        or os.environ.get("SPAREMOUSE_INBOX") not in ("classic", "modern")):
     sys.exit("Requires the isolated Windows CI job. No applications started.")
 
 u = c.WinDLL("user32", use_last_error=True)
 system = Path(os.environ["SystemRoot"]) / "System32"
+modern = os.environ["SPAREMOUSE_INBOX"] == "modern"
 enum = c.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
 event = c.WINFUNCTYPE(None, w.HANDLE, w.DWORD, w.HWND, w.LONG, w.LONG, w.DWORD, w.DWORD)
 
@@ -34,7 +37,9 @@ gui = bind("GetGUIThreadInfo", w.BOOL, w.DWORD, c.POINTER(Gui))
 owner = bind("GetWindowThreadProcessId", w.DWORD, w.HWND, c.POINTER(w.DWORD))
 visible = bind("IsWindowVisible", w.BOOL, w.HWND)
 windows = bind("EnumWindows", w.BOOL, enum, w.LPARAM)
-child = bind("FindWindowExW", w.HWND, w.HWND, w.HWND, w.LPCWSTR, w.LPCWSTR)
+children = bind("EnumChildWindows", w.BOOL, w.HWND, enum, w.LPARAM)
+title = bind("GetWindowTextW", c.c_int, w.HWND, w.LPWSTR, c.c_int)
+classname = bind("GetClassNameW", c.c_int, w.HWND, w.LPWSTR, c.c_int)
 read = bind("SendMessageTimeoutW", c.c_ssize_t, w.HWND, w.UINT, w.WPARAM, w.LPARAM, w.UINT, w.UINT, c.POINTER(c.c_size_t))
 hook = bind("SetWinEventHook", w.HANDLE, w.DWORD, w.DWORD, w.HMODULE, event, w.DWORD, w.DWORD, w.DWORD)
 unhook = bind("UnhookWinEvent", w.BOOL, w.HANDLE)
@@ -47,59 +52,95 @@ def snapshot():
     return foreground(), info.focus, (point.x, point.y), u.GetClipboardSequenceNumber()
 
 
-def target(pid):
+def name_of(method, hwnd):
+    result = c.create_unicode_buffer(512)
+    method(hwnd, result, len(result))
+    return result.value
+
+
+def pid_of(hwnd):
+    value = w.DWORD()
+    owner(hwnd, c.byref(value))
+    return value.value
+
+
+def visible_windows(parent=None):
     found = []
 
     @enum
     def visit(hwnd, _):
-        value = w.DWORD()
-        owner(hwnd, c.byref(value))
-        if value.value == pid and visible(hwnd):
+        if visible(hwnd):
             found.append(hwnd)
         return True
 
-    windows(visit, 0)
-    return found[0] if len(found) == 1 else None
+    if parent:
+        children(parent, visit, 0)
+    else:
+        windows(visit, 0)
+    return found
+
+
+def launch_path(kind):
+    if kind == "notepad":
+        return system / "notepad.exe"
+    return system / ("calc.exe" if modern else "win32calc.exe")
 
 
 def run(kind):
-    # Both fixtures are fresh classic inbox apps. Start in the background and
-    # never activate, restore, move the pointer or send any global keystrokes.
-    exe = system / ("win32calc.exe" if kind == "calc" else "notepad.exe")
+    exe = launch_path(kind)
     assert exe.is_file(), "Missing Windows fixture " + exe.name
+    args = [str(exe)]
+    if modern and kind == "notepad":
+        document = Path(os.environ["RUNNER_TEMP"]) / ("SpareMouse-" + uuid4().hex + ".txt")
+        document.touch(exist_ok=False)
+        args.append(str(document))
+    before = set(visible_windows())
     info = subprocess.STARTUPINFO()
     info.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     info.wShowWindow = 4  # SW_SHOWNOACTIVATE
-    app = subprocess.Popen([str(exe)], startupinfo=info)
+    app = subprocess.Popen(args, startupinfo=info)
     try:
-        for _ in range(100):
-            hwnd = target(app.pid)
-            if hwnd:
-                break
+        # Packaged apps can use a launcher or ApplicationFrameHost. Identify
+        # the newly created top-level window and use its actual owning PID.
+        for _ in range(200):
+            new = set(visible_windows()) - before
+            if not modern:
+                found = [h for h in new if pid_of(h) == app.pid]
+            elif kind == "calc":
+                found = [h for h in new if name_of(title, h) == "Calculator"]
+            else:
+                found = [h for h in new if document.stem in name_of(title, h)]
+            if len(found) == 1:
+                hwnd = found[0]
+                time.sleep(1)
+                if visible(hwnd):
+                    break
             time.sleep(0.1)
-        assert hwnd and app.poll() is None, "App did not create a unique window"
-        time.sleep(0.6)
-        print(exe.name, "during setup, OS has independent foreground:", bool(foreground() and foreground() != hwnd))
+        else:
+            raise RuntimeError("App did not create a unique test window")
+        pid = pid_of(hwnd)
+        assert pid, "No window owner"
+        print(exe.name, name_of(classname, hwnd), "independent foreground at setup:", bool(foreground() and foreground() != hwnd))
         # A brand-new hosted desktop may start with no foreground window or
         # Calculator as the active app. Give the CI observer its own console.
         # No focus API is used. Only start MCP after a separate window exists.
         monitor = subprocess.run(
-            [sys.executable, "-I", "-B", "-X", "utf8", __file__, kind, str(app.pid)],
+            [sys.executable, "-I", "-B", "-X", "utf8", __file__, kind, str(pid), str(hwnd)],
             creationflags=subprocess.CREATE_NEW_CONSOLE, stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT, timeout=115)
         print(monitor.stdout.decode("utf-8", "replace"))
         assert monitor.returncode == 0, "Observer rejected the run"
     finally:
-        # Only the process created for this run. Never find/close by app name.
-        if app.poll() is None:
-            app.terminate()
-        app.wait(timeout=5)
+        # Never terminate a shared host. The disposable VM owns the packaged apps.
+        if not modern:
+            if app.poll() is None:
+                app.terminate()
+            app.wait(timeout=5)
 
 
-def observe(kind, pid):
-    exe = Path("win32calc.exe" if kind == "calc" else "notepad.exe")
-    hwnd = target(pid)
-    assert hwnd
+def observe(kind, pid, hwnd):
+    exe = launch_path(kind)
+    assert visible(hwnd) and pid_of(hwnd) == pid
     time.sleep(1)
     initial = snapshot()
     assert initial[0] and initial[0] != hwnd, "No independent foreground window, refusing input"
@@ -155,9 +196,11 @@ def observe(kind, pid):
     assert len(events) == output.count("Guard paused and test operator handed back") == int(inspected), (
         "Every foreground notification must block the agent until an independent handback")
     if kind == "notepad":
-        assert target(pid) == hwnd
-        editor = child(hwnd, None, "Edit", None)
-        assert editor, "Expected the classic Notepad edit control"
+        assert visible(hwnd) and pid_of(hwnd) == pid
+        editors = [h for h in visible_windows(hwnd) if pid_of(h) == pid and
+                   name_of(classname, h).lower() in ("edit", "richeditd2dpt", "richeditd2d", "richedit20w", "richedit50w")]
+        assert len(editors) == 1, "Expected one visible Notepad edit control"
+        editor = editors[0]
         buf, count = c.create_unicode_buffer(256), c.c_size_t()
         assert read(editor, 0x000D, len(buf), c.addressof(buf), 2, 1000, c.byref(count))
         assert buf.value == "SpareMouse 后台输入 17 × 23 = 391", "Unexpected Notepad contents"
@@ -169,4 +212,4 @@ if __name__ == "__main__":
     if len(sys.argv) == 2:
         run(sys.argv[1])
     else:
-        observe(sys.argv[1], int(sys.argv[2]))
+        observe(sys.argv[1], int(sys.argv[2]), int(sys.argv[3]))
