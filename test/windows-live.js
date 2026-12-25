@@ -114,8 +114,17 @@ try {
   await client.connect(transport);
   assert.equal((await call('status')).mode, 'paused');
   await call('inspect', {}, true);
-  const [entry] = await running();
-  assert.ok(entry && entry.pid === transport.pid);
+  // A cold hosted runner can miss the first time-bounded /alive probe. Wait
+  // only for discovery, before any authorization. Never retry an input.
+  const deadline = Date.now() + 8_000;
+  let entries = await running();
+  while (!entries.length && Date.now() < deadline) {
+    await delay(150);
+    entries = await running();
+  }
+  assert.equal(entries.length, 1, 'Expected one workspace in the private test directory');
+  const [entry] = entries;
+  assert.equal(entry.pid, transport.pid, 'The workspace must belong to this test process');
   const url = new URL(entry.url);
   const headers = { Authorization: 'Bearer ' + url.hash.slice(1), 'X-Viewer': 'sparemouse-ci-windows', 'Content-Type': 'application/json' };
   let state = await fetch(url.origin + '/state', { headers }).then(res => res.json());
