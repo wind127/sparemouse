@@ -9,7 +9,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { running } from '../src/discovery.js';
 
-const [kind, id] = process.argv.slice(2);
+const [kind, id, start] = process.argv.slice(2);
 assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted');
 assert.equal(process.env.GITHUB_ACTIONS, 'true');
 assert.equal(process.platform, 'win32');
@@ -22,6 +22,7 @@ const transport = new StdioClientTransport({
 const client = new Client({ name: 'windows-smoke', version: '1.0' });
 
 async function call(name, args = {}, refused = false) {
+  console.log(Date.now() - Number(start), 'ms', name);
   const result = await client.callTool({ name: 'windows_' + name, arguments: args });
   assert.equal(Boolean(result.isError), refused, refused ? 'Unexpected access' : result.content[0].text);
   if (!refused) return JSON.parse(result.content[0].text);
@@ -48,6 +49,7 @@ async function calculator(snapshot) {
     const button = buttons.find(row => label.test(row.label)) || buttons.find(row => row.automationId === id);
     if (!button) console.log('Calculator controls', snapshot.controls.map(c => [c.role, c.automationId, c.label, c.actions]));
     assert.ok(button, 'Missing Calculator button ' + key);
+    console.log('Calculator key', key);
     snapshot = await step(snapshot, button.ref, 'click');
     await delay(120);
   }
@@ -100,6 +102,7 @@ try {
   else await notepad(fresh);
   await command('revoke');
   await call('inspect', {}, true);
+  console.log(Date.now() - Number(start), 'ms', 'closed');
 } finally {
   await client.close();
 }

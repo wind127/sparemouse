@@ -105,17 +105,21 @@ def observe(kind, pid):
     assert initial[0] and initial[0] != hwnd, "No independent foreground window, refusing input"
     changes = [0, 0, 0, 0]
     events = []
+    started = time.time_ns() // 1_000_000
 
     @event
     def changed(_, code, window, obj, index, thread, tick):
-        events.append(window == hwnd)
+        current = snapshot()
+        events.append(dict(ms=time.time_ns() // 1_000_000 - started, target=window == hwnd,
+                           foreground_changed=current[0] != initial[0], focus_changed=current[1] != initial[1],
+                           current_is_target=current[0] == hwnd, object_id=obj, child=index))
 
     monitor = hook(3, 3, None, changed, 0, 0, 0)  # EVENT_SYSTEM_FOREGROUND
     assert monitor
     samples = 0
     message = w.MSG()
     try:
-        job = subprocess.Popen(["node", "test/windows-live.js", kind, str(pid)],
+        job = subprocess.Popen(["node", "test/windows-live.js", kind, str(pid), str(started)],
                                creationflags=subprocess.CREATE_NO_WINDOW,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         until = time.monotonic() + 100
@@ -134,7 +138,7 @@ def observe(kind, pid):
         unhook(monitor)
     print(job.stdout.read().decode("utf-8", "replace"))
     print(exe.name, "samples", samples, "foreground/focus/cursor/clipboard changes", changes,
-          "foreground events", len(events), "target activations", sum(events), flush=True)
+          "foreground events", len(events), events[:8], flush=True)
     assert not job.returncode, "Real MCP check failed"
     assert samples and not any(changes) and not events, "Unexpected desktop interference"
     if kind == "notepad":
