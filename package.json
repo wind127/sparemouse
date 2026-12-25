@@ -23,7 +23,7 @@
   ],
   "files": [
     "bin", "src", "web", "demo", "README.md", "INSTALL.md", "LICENSE",
-    "windows/*.js", "windows/package.json", "windows/npm-shrinkwrap.json"
+    "windows/*.js", "windows/package.json", "windows/npm-shrinkwrap.json", "docs/windows-native.md", "SECURITY.md"
   ],
   "engines": { "node": ">=22.13.0" },
   "scripts": {

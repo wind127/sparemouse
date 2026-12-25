@@ -105,7 +105,7 @@ const [pack] = JSON.parse(run(node, [
 ], root));
 assert.equal(pack.filename, pkg.name + '-' + pkg.version + '.tgz');
 for (const file of pack.files) {
-  assert.match(file.path, /^(?:package\.json|LICENSE|README(?:\.[a-zA-Z-]+)?\.md|INSTALL\.md|SECURITY\.md|bin\/sparemouse\.js|windows\/(?:package\.json|npm-shrinkwrap\.json|[\w-]+\.js)|(?:src|demo|web)\/[\w-]+\.(?:js|css|html|svg))$/);
+  assert.match(file.path, /^(?:package\.json|LICENSE|README(?:\.[a-zA-Z-]+)?\.md|INSTALL\.md|SECURITY\.md|docs\/windows-native\.md|bin\/sparemouse\.js|windows\/(?:package\.json|npm-shrinkwrap\.json|[\w-]+\.js)|(?:src|demo|web)\/[\w-]+\.(?:js|css|html|svg))$/);
 }
 run(tar, ['-xf', pack.filename]);
 const installed = join(build, 'package');

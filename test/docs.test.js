@@ -14,7 +14,8 @@ function headings(path) {
 const homepages = ['README.md', 'README.zh-CN.md'];
 
 test('the optional Windows runtime ships source and pinned dependencies only', () => {
-  for (const file of ['windows/*.js', 'windows/package.json', 'windows/npm-shrinkwrap.json']) {
+  for (const file of ['windows/*.js', 'windows/package.json', 'windows/npm-shrinkwrap.json',
+    'docs/windows-native.md', 'SECURITY.md']) {
     assert.ok(pkg.files.includes(file), file);
   }
   const lock = JSON.parse(readFileSync('windows/npm-shrinkwrap.json', 'utf8'));

@@ -6,7 +6,7 @@
 
 ## Set up
 
-Use a normal interactive Windows session, Node.js 22.13+ and a current source checkout. The optional runtime ships dependencies for x64 and ARM64. The hardware checks use x64. Docker and a separate Cua executable are unnecessary.
+Use a normal interactive Windows session on x64 or ARM64, Node.js 22.13+ and a current source checkout. Docker and a separate Cua executable are unnecessary.
 
 Run in PowerShell from the repository root. The second command installs the pinned Cua Driver 0.86.0 and Koffi 3.5.1 dependencies in the private `windows` package. Ordinary browser installs do not download these native libraries.
 
@@ -31,9 +31,10 @@ The last command registers a separate Codex MCP server. Other stdio clients can 
 ## What is enforced
 
 - One window per connection. An OS mutex prevents a second cooperating SpareMouse process from claiming the same window. The bridge checks process start time, window owner and visibility. It refuses active, hidden, disabled or minimized windows and checks for owned dialogs. A foreground or visibility conflict pauses the workspace. Restore the window yourself if appropriate, leave it behind another window, then resume.
-- Only control references returned by an inspection can be used. The driver rechecks each control before dispatch and sends a single window-scoped action with `delivery_mode=background`. There is no foreground fallback, launch, restore, raw key, desktop capture, coordinate or clipboard tool. Some apps can still activate themselves or open dialogs. Monitoring cannot guarantee detection of every brief focus change.
+- Only control references returned by an inspection can be used. The driver rechecks the window title and control before dispatch and sends a single window-scoped action with `delivery_mode=background`. There is no foreground fallback, launch, restore, raw key, desktop capture, coordinate or clipboard tool. If the result lacks evidence of background delivery, the session pauses for review.
+- An app can still activate itself or open dialogs. The worker samples the target during use and also listens for Windows foreground events. A brief event for the target stops new work until you review the app and resume. Monitoring cannot guarantee detection of every focus change.
 - Control snapshots can contain private data. Images are off by default. Composited or invalid captures are discarded. During pause or takeover, new observations and input are blocked, and the preview is cleared. Already delivered data and actions cannot be recalled. No other client, shell or operator is constrained by this protocol.
-- Compatibility depends on each UI Automation control. Standard buttons, text edits and some document controls are supported. Unknown controls, protected fields, title-bar controls and many custom-drawn surfaces have no actions. Real files and signed-in accounts are **shared**. Prefer disposable documents. Avoid other automation or edits in the same window.
+- Compatibility depends on each UI Automation control. Standard buttons, text edits and some document controls are supported. Unknown controls, protected fields, title-bar controls and many custom-drawn surfaces have no actions. Recognized WPF hosts (`HwndWrapper`) and windows whose class cannot be identified stay read-only because [WPF controls may move focus](https://github.com/trycua/cua/blob/cua-driver-rs-v0.86.0/libs/cua-driver/rust/crates/platform-windows/src/uia/fg_bypass.rs#L89-L97). Real files and signed-in accounts are **shared**. Prefer disposable documents. Avoid other automation or edits in the same window.
 
 ## Windows MCP tools
 
@@ -55,7 +56,11 @@ A confirmed delivery can still lack a follow-up snapshot. An unverified click ca
 
 ## Verification
 
-`npm test` uses disposable headless browsers and simulated native controls. It never opens Calculator or Notepad. The separate [Windows background workflow](https://github.com/wind127/sparemouse/actions/workflows/windows-native.yml) exercises the real stdio server, native SDK and Windows inbox apps on a disposable GitHub-hosted runner. App startup is confined to that job. No viewer URL, user document or window image belongs in a test log.
+`npm test` uses disposable headless browsers and simulated native controls. It never opens Calculator or Notepad. The separate [Windows background workflow](https://github.com/wind127/sparemouse/actions/workflows/windows-native.yml) runs the real stdio server and native SDK against inbox apps on disposable Windows 11 ARM64 and Windows Server 2025 x64 runners.
+
+The test starts the apps and a separate observer on those runners before measuring. It clicks `7 + 8 =` and reads back `15` from Calculator. In Notepad it inserts `Hello 你好` and replaces the contents with `SpareMouse 后台输入 17 × 23 = 391`. The observer independently checks both texts with `WM_GETTEXT`. A change in foreground window, keyboard focus, pointer position or clipboard sequence fails the test.
+
+The classic Calculator can emit a foreground notification on the first click even when the observer sees no focus change. In that case the test requires SpareMouse to pause. Only the isolated test harness simulates an operator handback after independent checks. It verifies that the first digit landed exactly once. The Windows 11 tests require zero foreground notifications. No viewer URL, user document or window image belongs in a test log.
 
 ## 中文指南
 
@@ -70,4 +75,8 @@ A confirmed delivery can still lack a follow-up snapshot. An unverified click ca
 5. 点击 **接管**，等到 **由你操作** 后直接编辑真实窗口。完成后切回查看页，按需填写说明，点 **交还**。Agent 需要重新读取。如果它的上一轮对话已结束，请发一条消息让它继续。
 6. 点击 **撤销授权** 或断开 MCP 连接结束共享。仅关闭查看页不会撤销授权。更换窗口需要新会话。撤销不会关闭应用或撤回已发出的动作。
 
-仅支持经核实的后台控件，不自动启动、激活或还原窗口，不提供全局键鼠和前台回退。应用本身仍可能弹窗或短暂抢焦点。发现窗口被激活、最小化或不可用时会暂停。截图失败和操作失败可能分别发生，结果不明时应先回读，禁止盲目重发。此限制只适用于当前 SpareMouse 连接，不限制其他工具或用户直接操作。
+仅支持经核实的后台控件，不自动启动、激活或还原窗口，不提供全局键鼠和前台回退。部分 WPF 控件在收到指令后会自行获取焦点，因此已识别的 WPF 窗口和无法识别窗口类的应用仅开放读取。其他应用本身仍可能弹窗或短暂抢焦点。
+
+目标窗口被激活、最小化、不可用或在输入前更改标题时，会话会暂停，等待你核对并恢复。即使只有短暂的前台事件，也需要人工确认。已发出的动作无法撤回，截图失败和操作失败可能分别发生。结果不明时请先回读，禁止盲目重发。限制只适用于当前 SpareMouse 连接，不限制其他工具或用户直接操作。
+
+[独立实测](https://github.com/wind127/sparemouse/actions/workflows/windows-native.yml)在一次性 Windows 11 ARM64 和 Windows Server 2025 x64 环境中执行。计算器按键后回读 `7 + 8 = 15`，记事本先插入再替换中英文内容，由独立程序逐字核对。测试同时监测前台窗口、键盘焦点、鼠标位置和剪贴板序号。旧版计算器的首次点击可能发出短暂的前台事件。测试要求此时立即暂停，仅在独立校验通过后才模拟人工交还。正式程序不会自动交还。
