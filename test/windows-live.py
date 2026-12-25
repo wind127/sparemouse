@@ -139,10 +139,26 @@ def run(kind):
             app.wait(timeout=5)
 
 
+def editor_in(hwnd, pid):
+    editors = [h for h in visible_windows(hwnd) if pid_of(h) == pid and
+               name_of(classname, h).lower() in ("edit", "richeditd2dpt", "richeditd2d", "richedit20w", "richedit50w")]
+    assert len(editors) == 1, "Expected one visible Notepad edit control"
+    return editors[0]
+
+
+def text_of(editor, timeout=1000):
+    buf, count = c.create_unicode_buffer(256), c.c_size_t()
+    if read(editor, 0x000D, len(buf), c.addressof(buf), 2, timeout, c.byref(count)):  # WM_GETTEXT
+        return buf.value
+
+
 def observe(kind, pid, hwnd):
     exe = launch_path(kind)
     assert visible(hwnd) and pid_of(hwnd) == pid
     time.sleep(1)
+    editor = editor_in(hwnd, pid) if kind == "notepad" else None
+    if editor:
+        assert text_of(editor) == "", "Expected a fresh blank Notepad document"
     initial = snapshot()
     assert initial[0] and initial[0] != hwnd, "No independent foreground window, refusing input"
     changes = [0, 0, 0, 0]
@@ -161,6 +177,7 @@ def observe(kind, pid, hwnd):
     samples = 0
     disabled = 0
     inspected = False
+    inserted = False
     message = w.MSG()
     try:
         job = subprocess.Popen(["node", "test/windows-live.js", kind, str(pid), str(started)],
@@ -180,13 +197,18 @@ def observe(kind, pid, hwnd):
                 changes[i] += int(value != initial[i])
             # Simulate one operator review only on this isolated test desktop.
             # An actual focus change, a second event or a Notepad event always fails.
-            if kind == "calc" and len(events) == 1 and not inspected and not any(changes):
+            if not modern and kind == "calc" and len(events) == 1 and not inspected and not any(changes):
                 first = events[0]
                 if (first["target"] and not first["foreground_changed"] and not first["focus_changed"]
                         and time.time_ns() // 1_000_000 - started - first["ms"] >= 100):
                     job.stdin.write(b"REVIEWED\n")
                     job.stdin.flush()
                     inspected = True
+            if editor and not inserted and not events and not any(changes) and samples % 5 == 0:
+                if text_of(editor, 20) == "Hello 你好":
+                    job.stdin.write(b"TYPED\n")
+                    job.stdin.flush()
+                    inserted = True
             time.sleep(0.005)
     finally:
         unhook(monitor)
@@ -202,14 +224,9 @@ def observe(kind, pid, hwnd):
         "Every foreground notification must block the agent until an independent handback")
     if kind == "notepad":
         assert visible(hwnd) and pid_of(hwnd) == pid
-        editors = [h for h in visible_windows(hwnd) if pid_of(h) == pid and
-                   name_of(classname, h).lower() in ("edit", "richeditd2dpt", "richeditd2d", "richedit20w", "richedit50w")]
-        assert len(editors) == 1, "Expected one visible Notepad edit control"
-        editor = editors[0]
-        buf, count = c.create_unicode_buffer(256), c.c_size_t()
-        assert read(editor, 0x000D, len(buf), c.addressof(buf), 2, 1000, c.byref(count))
-        assert buf.value == "SpareMouse 后台输入 17 × 23 = 391", "Unexpected Notepad contents"
-        print("Independent WM_GETTEXT matched the exact Unicode text.")
+        assert inserted and editor_in(hwnd, pid) == editor
+        assert text_of(editor) == "SpareMouse 后台输入 17 × 23 = 391", "Unexpected Notepad contents"
+        print("Independent WM_GETTEXT matched both Unicode insertion and replacement.")
 
 
 if __name__ == "__main__":

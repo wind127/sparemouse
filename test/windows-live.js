@@ -37,6 +37,16 @@ async function step(snapshot, ref, type, text) {
   return result.snapshot;
 }
 
+async function waitForObserver(expected) {
+  try {
+    const message = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('No independent confirmation of ' + expected)), 5000);
+      process.stdin.once('data', data => { clearTimeout(timer); resolve(data.toString().trim()); });
+    });
+    assert.equal(message, expected);
+  } finally { process.stdin.pause(); }
+}
+
 async function calculator(snapshot, handback) {
   const number = (snap, n) => snap.controls.some(row =>
     [row.value, row.label].some(s => s && new RegExp('^(?:Display is )?' + n + '[.,]?$').test(s.trim())) && !row.ref);
@@ -48,7 +58,6 @@ async function calculator(snapshot, handback) {
   for (const [key, label, classic, modern] of keys) {
     const buttons = snapshot.controls.filter(c => c.actions?.includes('click'));
     const button = buttons.find(row => [classic, modern].includes(row.automationId)) || buttons.find(row => label.test(row.label));
-    if (!button) console.log('Calculator controls', snapshot.controls.map(c => [c.role, c.automationId, c.actions]));
     assert.ok(button, 'Missing Calculator button ' + key);
     console.log('Calculator key', key);
     if (key === '7') {
@@ -64,6 +73,7 @@ async function calculator(snapshot, handback) {
         const outcome = JSON.parse(result.content[0].text);
         console.log('Guard paused', status.reason, outcome.effect, outcome.error || outcome.observationError || '');
         await call('inspect', {}, true);
+        assert.equal(process.env.SPAREMOUSE_INBOX, 'classic', 'Unexpected foreground conflict in packaged Calculator');
         await handback();
         snapshot = await call('inspect');
         assert.ok(number(snapshot, 7), 'First input must have landed exactly once');
@@ -78,20 +88,26 @@ async function calculator(snapshot, handback) {
     await delay(120);
   }
   const fresh = await call('inspect');
-  if (!number(fresh, 15)) console.log('Calculator readback', fresh.controls.filter(c => !c.ref));
   assert.ok(number(fresh, 15), 'Expected 7 + 8 = 15');
   console.log('Calculator confirmed 7 + 8 = 15 in a fresh observation');
 }
 
+function editor(snapshot) {
+  const editors = snapshot.controls.filter(c => ['Edit', 'Document'].includes(c.role) &&
+    c.actions?.includes('fill') && c.actions.includes('type'));
+  assert.equal(editors.length, 1, 'Expected one Notepad document');
+  return editors[0];
+}
+
 async function notepad(snapshot) {
-  const editors = snapshot.controls.filter(c => ['Edit', 'Document'].includes(c.role) && c.actions?.includes('fill'));
-  if (editors.length !== 1) console.log('Notepad controls', snapshot.controls.map(c => [c.role, c.automationId, c.actions]));
-  assert.equal(editors.length, 1, 'Expected the blank Notepad document');
+  await step(snapshot, editor(snapshot).ref, 'type', 'Hello 你好');
+  await waitForObserver('TYPED');
+  const fresh = await call('inspect');
   const value = 'SpareMouse 后台输入 17 × 23 = 391';
-  const readback = await step(snapshot, editors[0].ref, 'fill', value);
-  const field = readback.controls.find(c => c.role === editors[0].role);
-  if (field?.value) assert.equal(field.value, value);
-  console.log('Notepad sent one multilingual fill. The host checks WM_GETTEXT independently.');
+  const readback = await step(fresh, editor(fresh).ref, 'fill', value);
+  const field = editor(readback);
+  if (field.value) assert.equal(field.value, value);
+  console.log('Notepad received one type and one fill. The host checks WM_GETTEXT independently.');
 }
 
 try {
@@ -125,12 +141,7 @@ try {
   const fresh = await call('inspect');
   assert.notEqual(fresh.revision, snap.revision);
   if (kind === 'calc') await calculator(fresh, async () => {
-    const approved = await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('No independent review')), 4000);
-      process.stdin.once('data', data => { clearTimeout(timer); resolve(data.toString().trim()); });
-    });
-    process.stdin.pause();
-    assert.equal(approved, 'REVIEWED');
+    await waitForObserver('REVIEWED');
     state = await fetch(url.origin + '/state', { headers }).then(res => res.json());
     assert.equal(state.mode, 'paused');
     await command('control', { target: 'running', note: 'Check the first digit without repeating it.' });
