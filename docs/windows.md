@@ -1,5 +1,7 @@
 # SpareMouse on Windows
 
+This page covers the portable browser demo and team queue. To share an existing app window, use [Windows Direct from the current source checkout](windows-native.md).
+
 For Windows 11 x64 with Edge, Chrome or full Playwright Chromium. The [0.4.1 portable ZIP](https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1-windows-x64.zip) includes Node.js. You can run it without installing npm, changing PATH or using an administrator account.
 
 To have a local coding assistant handle [setup](../INSTALL.md), paste this line.

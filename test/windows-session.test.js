@@ -18,6 +18,25 @@ async function setup(t) {
 
 const fill = { type: 'fill', text: 'Hi', ref: 'w1' };
 
+test('revocation clears handback content, and discards late window choices', async t => {
+  const { session, command, approve } = await setup(t);
+  await approve();
+  await command('control', { target: 'human' });
+  await command('control', { target: 'running', note: 'private note' });
+  await command('revoke');
+  assert.equal(session.status().note, '');
+  const late = Promise.withResolvers();
+  const service = await startDesk({ kind: 'mcp', windows: true,
+    openWindows: async options => ({ ...await nativeFixture().open(options), list: () => late.promise }) });
+  t.after(service.close);
+  const other = service.desk.session;
+  const pending = other.windowCommand({ command: 'windows', epoch: 0 });
+  await new Promise(resolve => setImmediate(resolve));
+  await other.windowCommand({ command: 'revoke', epoch: 0 });
+  late.resolve([{ title: 'private' }]);
+  await assert.rejects(pending, /changed/);
+});
+
 test('Windows starts paused and approval is private, single-use and scoped to one window', async t => {
   const { session, command, approve, view, fake } = await setup(t);
   assert.equal(session.mode, 'paused');
@@ -77,12 +96,17 @@ test('a takeover drains writes, invalidates stale references and never forwards 
   assert.deepEqual(fake.calls, [fill]);
 });
 
-test('foreground changes, unknown outcomes and denied actions require human review', async t => {
+test('unknown outcomes and ordinary refusals require review, uncertain delivery permits readback', async t => {
   const { fake, session, approve, command } = await setup(t);
   await approve();
-  await fake.trigger();
-  assert.equal(session.mode, 'paused');
-  for (const effect of ['partial', 'unknown', 'refused']) {
+  for (const effect of ['partial', 'suspected_noop', 'unverifiable']) {
+    fake.effect = effect;
+    const snap = await session.inspect();
+    assert.equal((await session.perform(snap.revision, fill)).effect, effect);
+    assert.equal(session.mode, 'running');
+  }
+  await command('control', { target: 'paused' });
+  for (const effect of ['unknown', 'refused']) {
     await command('control', { target: 'running' });
     fake.effect = effect;
     const snap = await session.inspect();
@@ -91,7 +115,7 @@ test('foreground changes, unknown outcomes and denied actions require human revi
     assert.equal(session.mode, 'paused');
     await assert.rejects(session.inspect());
   }
-  assert.equal(fake.calls.length, 3);
+  assert.equal(fake.calls.length, 5);
 });
 
 test('unsupported Windows mode combinations never start an application', async () => {

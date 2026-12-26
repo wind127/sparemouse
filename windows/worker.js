@@ -6,23 +6,19 @@ import { verifyPackages } from './installation.js';
 // details back through the agent's stdio channel.
 async function run() {
   if (!process.send || process.platform !== 'win32') throw new Error();
+  const [counters] = process.argv.slice(2);
+  if (counters !== undefined && counters !== 'count') throw new Error();
   await verifyPackages(process.arch);
   const { CuaDriver } = await import('@trycua/cua-driver');
   const guard = await createGuard();
   const api = CuaDriver.create({ embedded: true });
-  const driver = new WindowsDriver(api, guard);
+  const driver = new WindowsDriver(api, guard, {
+    onSdkCall: counters === 'count' ? sdkCall => process.send({ sdkCall }) : undefined });
   let busy = false, closing = false;
-  const watch = setInterval(() => {
-    if (!driver.safe()) {
-      driver.suspend();
-      process.send({ blocked: true });
-    }
-  }, 50);
 
   async function close() {
     if (closing) return;
     closing = true;
-    clearInterval(watch);
     driver.suspend();
     setTimeout(() => process.exit(1), 2000).unref();
     try { await api.shutdown(); }
@@ -47,7 +43,7 @@ async function run() {
         'Windows could not verify the operation. Check the application before continuing.' });
     } finally { busy = false; }
   });
-  process.send({ ready: true });
+  process.send({ ready: true, windowsMode: 'direct' });
 }
 
 run().catch(() => {

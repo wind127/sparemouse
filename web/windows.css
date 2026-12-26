@@ -1,4 +1,8 @@
 main { width: min(92%, 1100px); padding-bottom: 36px; }
+header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+header h1 { overflow-wrap: anywhere; }
+header .state { display: flex; align-self: center; }
+header p { grid-column: 1 / -1; }
 .columns { display: grid; grid-template-columns: 1.24fr 1fr; gap: 18px; }
 .panel { padding: clamp(18px, 2.2vw, 30px); min-width: 0; }
 h2 { font-size: 1.22rem; margin: 0 0 10px; }
@@ -17,6 +21,9 @@ select:focus-visible, textarea:focus-visible { outline: 2px solid var(--mint); }
 .permission { display: flex; gap: 12px; padding: 18px 0; border-top: 1px solid var(--border-default); cursor: pointer; }
 input[type=checkbox] { margin: 3px 0; width: 18px; height: 18px; flex: none; accent-color: var(--mint); }
 #authorize { margin-top: 4px; width: 100%; }
+#windows-mode { color: var(--mint); margin-right: .4em; }
+#policy { color: var(--white); }
+#permissions { margin-bottom: 12px; }
 .mark { color: var(--mint); font-weight: 600; font-size: .88rem; margin-bottom: 22px; }
 .mark svg { width: 24px; height: 24px; }
 aside.panel { background: linear-gradient(145deg, var(--mint-soft), transparent 80%), var(--surface-well); }
@@ -43,6 +50,8 @@ textarea { width: 100%; margin-top: 8px; resize: vertical; }
   .actions button { padding: 9px 12px; }
 }
 @media (max-width: 500px) {
+  header p { font-size: .88rem; }
+  header .state { font-size: .8rem; padding: 4px 10px; }
   .picker { align-items: stretch; flex-direction: column; }
   select { width: 100%; flex: auto; }
 }

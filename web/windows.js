@@ -1,5 +1,5 @@
 import { headers, token } from './private.js';
-import { language, activity, t } from './language.js';
+import { language, activity, t, windowsPause, windowsScope } from './language.js';
 
 const $ = id => document.getElementById(id);
 let state, choices = [], busy = false, connected = false;
@@ -49,15 +49,17 @@ function render(next) {
     resetChoices();
   }
   state = next;
-  const { mode, writer, reason, name, windows: { target, snapshot } } = state;
+  const { mode, writer, name, windows: { target, snapshot } } = state;
   const active = connected && !busy && mode !== 'switching';
   const done = mode === 'closed' || mode === 'error';
   const running = mode === 'running';
   const manual = mode === 'human';
-  $('heading').textContent = name || t('Windows workspace', 'Windows 本机窗口');
+  $('heading').textContent = name || t('Window sharing', '窗口共享');
   $('mode').textContent = activity(!connected ? 'Disconnected' : manual && !writer ? 'In use' : modes[mode]);
   $('badge').dataset.mode = connected ? mode : 'error';
   $('ended').hidden = !done;
+  $('failure').hidden = mode !== 'error';
+  $('failure').textContent = mode === 'error' ? activity(state.reason) : '';
   $('setup').hidden = !!target || done;
   $('workspace').hidden = !target || done;
   $('refresh').disabled = !active;
@@ -66,12 +68,8 @@ function render(next) {
   const choice = choices[$('window').value];
   $('write').disabled = !active || !choice?.canWrite;
   $('screen').disabled = !active || !choice;
-  $('write-note').textContent = choice && !choice.canWrite
-    ? t('Read only. This window type may take focus on input.', '只读。此类窗口在输入时可能抢占焦点。')
-    : t('Filling a field can replace a whole document.', '填写操作可能替换整个文档。');
   $('title').textContent = target ? target.app + ' · ' + (snapshot?.title || target.title) : '';
-  $('scope').textContent = (target?.write ? t('Clicks and text', '点击与文字输入') : t('Read only', '只读')) +
-    (target?.screen ? t(' · Images shared', ' · 共享截图') : t(' · No images', ' · 不共享截图'));
+  $('scope').textContent = windowsScope(target);
   $('take').hidden = manual || mode === 'switching';
   $('pause').hidden = !running && !(manual && !writer);
   $('resume').hidden = mode !== 'paused' && !writer;
@@ -82,7 +80,7 @@ function render(next) {
   $('detail').textContent = mode === 'switching' ? t('Waiting for the current operation to settle…', '正在等待当前操作结束…')
     : manual ? writer ? t('Edit in the app, then switch away from it before handing back.', '请直接在应用中操作，完成后切回其他窗口再交还。')
       : t('Another viewer has control.', '另一位操作员已接管。')
-    : reason ? activity(reason) : activity(state.label);
+    : mode === 'paused' ? windowsPause(state) : activity(state.label);
   preview(connected && running ? snapshot : null, target?.screen);
 }
 

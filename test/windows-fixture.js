@@ -1,8 +1,7 @@
 export function nativeFixture() {
   const calls = [];
   const state = { calls, paused: true };
-  state.open = async ({ onPause }) => {
-    state.trigger = onPause;
+  state.open = async () => {
     return {
       name: 'Windows · Cua Driver',
       list: async () => [{ key: 'secret-choice', pid: 77, title: 'Draft', app: 'Editor', canWrite: !state.readOnly }],
@@ -20,7 +19,7 @@ export function nativeFixture() {
       },
       suspend() { state.paused = true; },
       async resume() {
-        if (state.blocked) throw new Error('Window in foreground');
+        if (state.blocked) throw new Error('Window is unavailable');
         state.paused = false;
       },
       async close() { state.closed = true; },

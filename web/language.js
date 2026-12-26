@@ -9,6 +9,17 @@ export function t(en, cn) {
   return zh ? cn : en;
 }
 
+export function windowsScope(grant) {
+  if (!grant) return t('No access', '未授权');
+  return (grant.write ? t('Clicks and text', '点击与文字输入') : t('Read only', '只读')) +
+    (grant.screen ? t(' · Images shared', ' · 共享截图') : t(' · No images', ' · 不共享截图'));
+}
+
+export function windowsPause({ reason, label }) {
+  if (!reason) return t('Automation paused', '自动操作已暂停');
+  return label === 'Your agent needs help' ? reason : activity(reason);
+}
+
 // Store references to the original static text nodes. Switching in place preserves
 // focus, form state, the existing stream and any live manual-control lease.
 export function language(changed) {
@@ -41,14 +52,21 @@ export function language(changed) {
 
 const labels = new Map([
   ['Select a background window in the private viewer.', '请在私有查看页中选择后台窗口。'],
-  ['Window unavailable or active. Check it before resuming.', '窗口不可用或已到前台，请先核实再继续。'],
   ['Window is unavailable. Check the target before resuming.', '窗口不可用，请先检查目标窗口再继续。'],
+  ['The Windows driver stopped. An action may have completed. Check the application before reconnecting.',
+    'Windows 驱动已停止。上一步可能已生效，请核实应用状态后再重新连接。'],
+  ['Authorized window instance changed. Reconnect and select the window again.', '原窗口已失效，请重新连接并选择窗口。'],
+  ['Window changed, has a dialog or cannot be read.', '窗口已变化、出现对话框或无法读取。'],
+  ['Windows could not verify the operation. Check the application before continuing.', '无法确认操作结果，请先核实应用状态。'],
+  ['Inspect again and use an approved control.', '请重新读取并选择已授权的控件。'],
   ['Check the last action in the app. Do not repeat it automatically.', '请在应用中核实上一步操作。不要自动重试。'],
+  ['Background action refused. Check the app before resuming.', '后台操作被拒绝，请核实应用状态后再继续。'],
+  ['Background delivery could not be verified. Check the app. Do not repeat the action automatically.',
+    '无法确认后台投递情况，请检查应用。不要自动重试。'],
   ['Operation interrupted. Check the app before resuming.', '操作中断，请检查应用状态再继续。'],
   ['Refresh and select one window.', '请刷新列表并重新选择窗口。'],
   ['Window changed. Refresh and select again.', '窗口发生变化，请刷新后重新选择。'],
   ['Another SpareMouse agent is already using that window.', '另一个 SpareMouse 会话已经在使用该窗口。'],
-  ['Only read access is available for this window.', '此窗口只能授予只读权限。'],
   ['Ready', '就绪'], ['Running', '运行中'], ['Paused', '已暂停'], ['Switching control', '正在切换控制权'],
   ['Your turn', '由你操作'], ['Complete', '已完成'], ['Stopped', '已停止'], ['Closed', '已关闭'],
   ['Manual control', '人工接管中'], ['Switching', '切换中'], ['Connecting', '连接中'],

@@ -5,9 +5,9 @@ const sample = { pid: 240, windowId: 981343n, appName: 'calc.exe', title: 'Examp
 const button = { role: 'Button', actions: ['invoke'], automation_id: 'btn7', label: 'Seven', enabled: true };
 const edit = { role: 'Edit', actions: ['set_value'], enabled: true, is_password: false, label: 'Text' };
 
-async function fixture(rows = [button, edit], nativeGuard) {
+async function fixture(rows = [button, edit]) {
   const { WindowsDriver } = await import('../windows/driver.js');
-  const fixture = { rows, requests: [], serial: 0, identity: 'birth-1', safe: true, windows: [sample],
+  const fixture = { rows, requests: [], serial: 0, identity: 'birth-1', windows: [sample],
     metadata: {}, result: { structuredJson: JSON.stringify({ effect: 'confirmed', route: 'accessibility',
       delivery: { mode: 'background' } }) } };
   const api = {
@@ -31,12 +31,10 @@ async function fixture(rows = [button, edit], nativeGuard) {
     }
   };
   const guard = {
-    canWrite() { return fixture.writable !== false; },
     identity() { return fixture.identity; },
-    safe() { return fixture.safe; },
     lock() { fixture.locked = true; return () => { fixture.locked = false; }; },
   };
-  fixture.driver = new WindowsDriver(api, nativeGuard || guard);
+  fixture.driver = new WindowsDriver(api, guard);
   fixture.approve = async (options = { write: true, screen: false }) => {
     const [choice] = await fixture.driver.list();
     await fixture.driver.attach({ key: choice.key, ...options });
@@ -72,8 +70,9 @@ test('only fresh, scoped controls reach Cua with explicit background delivery', 
   assert.equal((await f.driver.act(action)).effect, 'confirmed');
   const { tool, args } = f.requests.at(-1);
   assert.equal(tool, 'click');
-  assert.deepEqual(args, { pid: 240, window_id: 981343, element_token: 's2:0', delivery_mode: 'background' });
-  await assert.rejects(f.driver.act(action));
+  assert.deepEqual(args, { pid: 240, window_id: 981343, element_token: 's1:0', delivery_mode: 'background' });
+  assert.deepEqual(await f.driver.act(action), { effect: 'refused', stale: true });
+  assert.deepEqual(f.requests.map(r => r.tool), ['get_window_state', 'click']);
   for (const type of ['fill', 'type']) {
     const snapshot = await f.driver.observe();
     await f.driver.act({ type, ref: snapshot.controls[1].ref, text: '中文 17' });
@@ -87,18 +86,15 @@ test('only fresh, scoped controls reach Cua with explicit background delivery', 
   assert.ok(f.requests.every(r => !r.args.include_screenshot));
 });
 
-test('a read-only host cannot be granted input by a forged viewer request or a stale selection', async () => {
+test('window choices expire on use and cannot upgrade a read-only grant', async () => {
   const f = await fixture();
-  let [choice] = await f.driver.list();
+  const [choice] = await f.driver.list();
   assert.equal(choice.canWrite, true);
-  f.writable = false;
+  await f.driver.attach({ key: choice.key, write: false, screen: false });
   await assert.rejects(f.driver.attach({ key: choice.key, write: true, screen: false }));
-  [choice] = await f.driver.list();
-  assert.equal(choice.canWrite, false);
-  await assert.rejects(f.driver.attach({ key: choice.key, write: true, screen: false }));
-  const view = await f.approve({ write: false, screen: false });
-  assert.ok(view.controls.every(c => !c.ref));
-  assert.ok(f.requests.every(r => r.tool === 'get_window_state'));
+  assert.ok((await f.driver.observe()).controls.every(c => !c.ref));
+  await assert.rejects(f.driver.act({ type: 'click', ref: 'w1' }));
+  assert.deepEqual(f.requests.map(r => r.tool), ['get_window_state']);
 });
 
 test('read-only mode, secrets, title bar, disabled and unverified controls get no actions', async () => {
@@ -116,23 +112,21 @@ test('read-only mode, secrets, title bar, disabled and unverified controls get n
   assert.ok(!f.requests.some(r => r.tool !== 'get_window_state'));
 });
 
-test('a changed element, active window, minimized window, modal or new owner stops input', async () => {
+test('changed identity, unapproved dialogs and suspension invalidate observations', async () => {
   for (const change of [
-    f => { f.rows = [{ ...button, label: 'Submit' }]; },
-    f => { f.safe = false; },
     f => { f.identity = 'new'; },
-    f => { f.writable = false; },
     f => { f.metadata.window_id = 546; },
-    f => { f.metadata.window_title = 'Another document'; },
     f => { f.metadata.owned_windows = [{ window_id: 907 }]; },
-    f => { f.metadata.window_enabled = false; },
-    f => { f.beforeRead = () => { f.safe = false; }; },
+    f => { f.beforeRead = () => { f.identity = 'new'; }; },
     f => { f.beforeRead = () => f.driver.suspend(); },
   ]) {
     const f = await fixture();
     const first = await f.approve();
     change(f);
-    await assert.rejects(f.driver.act({ type: 'click', ref: first.controls[0].ref }));
+    await assert.rejects(f.driver.observe());
+    await f.driver.act({ type: 'click', ref: first.controls[0].ref }).then(
+      result => assert.equal(result.effect, 'refused'),
+      error => assert.match(error.message, /approved control/));
     assert.equal(f.requests.filter(r => r.tool === 'click').length, 0);
   }
 });
@@ -150,36 +144,15 @@ test('only valid window captures are shared, no screen fallback or implicit acti
   }
 });
 
-test('the UWP input shield is allowed only during native dispatch, never at a boundary or over a focus change', async () => {
-  const { windowGuard } = await import('../windows/guard.js');
-  let enabled = true, active = 700;
-  const guard = windowGuard({
-    className: () => 'ApplicationFrameWindow',
-    owner: id => ({ pid: BigInt(id) === sample.windowId ? sample.pid : 7, thread: 4 }),
-    started: () => 1n, acquire: () => () => {},
-    foreground: () => active, visible: () => true, enabled: () => enabled, iconic: () => false, cloaked: () => 0,
-  });
-  const f = await fixture([button], guard);
+test('a suspended write may have landed and never keeps its old token after handback', async () => {
+  const f = await fixture();
   const snapshot = await f.approve();
-  f.duringWrite = () => {
-    enabled = false; // Cua temporarily disables the packaged app during UIA Invoke.
-    assert.equal(f.driver.safe(), true);
-    active = Number(sample.windowId);
-    assert.equal(f.driver.safe(), false, 'even a shielded target must remain in the background');
-    active = 700;
-    enabled = true;
-  };
-  const click = snap => f.driver.act({ type: 'click', ref: snap.controls[0].ref });
-  assert.equal((await click(snapshot)).effect, 'confirmed');
-  const next = await f.driver.observe();
-  enabled = false;
-  assert.equal(f.driver.safe(), false);
-  await assert.rejects(click(next));
-  assert.equal(f.requests.filter(r => r.tool === 'click').length, 1);
-  enabled = true;
-  f.duringWrite = () => { enabled = false; };
-  await assert.rejects(click(await f.driver.observe()), /unavailable/);
-  assert.equal(f.driver.safe(), false, 'persistent disable must block observations and subsequent input');
+  f.duringWrite = () => f.driver.suspend();
+  const action = { type: 'click', ref: snapshot.controls[0].ref };
+  await assert.rejects(f.driver.act(action), /unavailable/);
+  f.driver.resume();
+  assert.deepEqual(await f.driver.act(action), { effect: 'refused', stale: true });
+  assert.deepEqual(f.requests.map(r => r.tool), ['get_window_state', 'click']);
 });
 
 test('uncertain or refused input is reported without retrying or exposing Cua diagnostics', async () => {

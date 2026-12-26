@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 
 // This code runs in the private driver process. No raw Cua tool names, arguments,
 // window handles, element tokens, diagnostics or suggested retries cross MCP.
@@ -7,8 +7,9 @@ const check = (ok, reason = 'Window is unavailable. Check the target before resu
   if (!ok) throw new DriverError(reason);
 };
 const string = (value, limit = 512) => typeof value === 'string' ? value.slice(0, limit) : '';
-const effects = new Set(['confirmed', 'refused', 'unverifiable', 'partial', 'suspected_noop']);
+const effects = new Set(['confirmed', 'unverifiable', 'partial', 'suspected_noop']);
 const routes = new Set(['accessibility', 'synthetic_events', 'system_api']);
+const expired = new Set(['stale_element_token', 'invalid_element_token', 'target_changed']);
 const chrome = /^(?:Close|Minimize|Maximize|Restore|System menu|关闭|最小化|最大化|还原|系统菜单)$/i;
 
 function visibleWindow(w) {
@@ -22,13 +23,14 @@ function protectedField(row, rows) {
     if (depth > 64 || row.is_password || (row.role === 'Edit' && row.is_password !== false)) return true;
     if (row.parent_index == null) break;
     row = rows.get(row.parent_index);
+    if (!row) return true;
   }
   return false;
 }
 
 function allowed(row, rows) {
-  if (!row.enabled || protectedField(row, rows) || row.in_web_content || !row.element_token ||
-      !Array.isArray(row.actions)) return [];
+  if (row.enabled === false || typeof row.element_token !== 'string' ||
+      !row.element_token || /^\d+$/.test(row.element_token) || !Array.isArray(row.actions)) return [];
   let parent = row;
   for (let depth = 0; parent; depth++) {
     if (depth > 64 || parent.role === 'TitleBar') return [];
@@ -36,25 +38,23 @@ function allowed(row, rows) {
     parent = rows.get(parent.parent_index);
     if (!parent) return [];
   }
-  if (row.role === 'Button' && row.actions.includes('invoke') &&
-      !chrome.test(row.label) && !chrome.test(row.automation_id)) return ['click'];
-  const field = (row.role === 'Edit' && row.is_password === false) || row.role === 'Document';
-  if (field && row.actions.includes('set_value')) return ['fill', 'type'];
-  return [];
+  const management = chrome.test(row.label) || chrome.test(row.automation_id);
+  const actions = [];
+  if (!management && row.actions.some(a => ['invoke', 'toggle', 'select', 'click'].includes(a))) actions.push('click');
+  if (row.actions.includes('set_value')) actions.push('fill');
+  if (row.actions.includes('type_text') || (actions.includes('fill') && ['Edit', 'Document'].includes(row.role))) {
+    actions.push('type');
+  }
+  return actions;
 }
 
 function control(row, rows) {
   const role = string(row.role, 64);
   if (protectedField(row, rows)) return { role, protected: true };
   return { role, label: string(row.label), automationId: string(row.automation_id, 128),
+    ...(typeof row.selected === 'boolean' ? { selected: row.selected } : {}),
     ...(typeof row.value === 'string' ? { value: string(row.value, 4096) } : {}),
     ...(row.enabled === false ? { disabled: true } : {}) };
-}
-
-// Exclude the snapshot token itself. A fresh read always issues a new one.
-function fingerprint(row) {
-  return JSON.stringify([row.element_index, row.parent_index, row.role, row.automation_id,
-    row.label, row.value, row.selected, row.checked, row.frame]);
 }
 
 function imageOf(result, data) {
@@ -66,34 +66,67 @@ function imageOf(result, data) {
       dataBase64.length > 0 && dataBase64.length <= 8_000_000) return { mimeType, data: dataBase64 };
 }
 
+// Cua 0.86 returns ActionResult.error.code or a snapshot-store ToolResult
+// with status/refusal. A diagnostic string or an error code on its own is
+// never evidence that a particular action did not execute.
+function outcome(report, isError) {
+  const background = report.delivery?.mode === 'background' && routes.has(report.route);
+  if (report.effect === 'refused' || (isError && report.status === 'refused' && report.effect == null)) {
+    if ((report.delivery != null && !background) || report.delivery?.delivered_count > 0) return { effect: 'unknown' };
+    const code = report.error?.code ?? report.refusal?.code;
+    if (expired.has(code)) return { effect: 'refused', stale: true };
+    return { effect: 'refused' };
+  }
+  return { effect: background && !isError && effects.has(report.effect) ? report.effect : 'unknown' };
+}
+
 export class WindowsDriver {
   #api;
   #guard;
+  #onSdkCall;
+  #lost = false;
   #choices = new Map();
   #refs = new Map();
   #target;
   #unlock;
   #suspended = true;
-  #dispatching = false;
-  #serial = 0;
+  // Identical revision numbers can occur on different MCP connections.
+  // Stay within the existing w + 15 digits schema without sharing a counter.
+  #serial = randomInt(2 ** 47);
 
-  constructor(api, guard) {
+  constructor(api, guard, { onSdkCall } = {}) {
+    this.#onSdkCall = onSdkCall;
     this.#api = api;
     this.#guard = guard;
+  }
+
+  async #call(name, args) {
+    this.#onSdkCall?.(name);
+    try {
+      const result = await this.#api.callTool(name, JSON.stringify(args));
+      return { result, data: JSON.parse(result.structuredJson || '{}') };
+    } catch {
+      throw new DriverError('Windows could not verify the operation. Check the application before continuing.');
+    }
   }
 
   async list() {
     check(!this.#target, 'This workspace is already bound.');
     this.#choices.clear();
-    const { windows } = await this.#api.listWindows({ onScreenOnly: true });
+    const track = this.#guard.track?.();
+    let candidates = [];
+    try {
+      const { windows } = await this.#api.listWindows({ onScreenOnly: true });
+      candidates = windows.filter(visibleWindow);
+    } finally { track?.(candidates); }
     const choices = [];
-    for (const w of windows.filter(visibleWindow)) {
+    for (const w of candidates) {
       const identity = this.#guard.identity(w);
-      if (!identity || !this.#guard.safe(w)) continue;
+      if (!identity) continue;
       const key = randomUUID();
-      const canWrite = this.#guard.canWrite(w);
-      this.#choices.set(key, { ...w, identity, canWrite, expires: Date.now() + 60_000 });
-      choices.push({ key, title: string(w.title), app: string(w.appName, 128), pid: w.pid, canWrite });
+      this.#choices.set(key, { ...w, identity, expires: Date.now() + 60_000 });
+      // The viewer can request input. Support for each control comes from Cua.
+      choices.push({ key, title: string(w.title), app: string(w.appName, 128), pid: w.pid, canWrite: true });
     }
     return choices;
   }
@@ -105,9 +138,8 @@ export class WindowsDriver {
       typeof write === 'boolean' && typeof screen === 'boolean', 'Refresh and select one window.');
     const { windows } = await this.#api.listWindows({ pid: selected.pid, onScreenOnly: true });
     const w = windows.find(w => w.pid === selected.pid && w.windowId === selected.windowId);
-    check(w && visibleWindow(w) && selected.title === w.title && selected.appName === w.appName &&
-      this.#guard.identity(w) === selected.identity && this.#guard.safe(w), 'Window changed. Refresh and select again.');
-    check(!write || (selected.canWrite && this.#guard.canWrite(w)), 'Only read access is available for this window.');
+    check(w && visibleWindow(w) && selected.appName === w.appName && this.#guard.identity(w) === selected.identity,
+      'Window changed. Refresh and select again.');
     this.#unlock = this.#guard.lock(w);
     check(this.#unlock, 'Another SpareMouse agent is already using that window.');
     this.#target = { ...selected, write, screen };
@@ -115,14 +147,16 @@ export class WindowsDriver {
     return { title: string(w.title), app: string(w.appName, 128), write, screen };
   }
 
-  safe() {
-    return !this.#target || this.#suspended || this.#guard.safe(this.#target, this.#dispatching);
+  #lostWindow() {
+    this.#lost = true;
+    this.suspend();
+    throw new DriverError('Authorized window instance changed. Reconnect and select the window again.');
   }
 
   #ready() {
     const target = this.#target;
-    check(target && !this.#suspended && this.#guard.safe(target) && (!target.write || this.#guard.canWrite(target)) &&
-      this.#guard.identity(target) === target.identity);
+    check(target && !this.#suspended);
+    if (this.#lost || this.#guard.identity(target) !== target.identity) this.#lostWindow();
     // Keep the HWND as bigint until the checked, exact conversion at the JSON boundary.
     return { pid: target.pid, window_id: Number(target.windowId) };
   }
@@ -133,78 +167,58 @@ export class WindowsDriver {
   }
 
   resume() {
-    this.#guard.rearm();
     this.#suspended = false;
     try { this.#ready(); }
     catch (error) { this.suspend(); throw error; }
   }
 
-  async #snapshot(screen) {
-    const target = this.#ready();
-    const result = await this.#api.callTool('get_window_state', JSON.stringify({
-      ...target, include_accessibility_tree: true, include_screenshot: screen, tree_format: 'elements',
-      max_elements: 400, max_image_dimension: 1024, timeout_ms: 2000,
-    }));
-    this.#ready();
-    const data = JSON.parse(result.structuredJson || '{}');
-    check(!result.isError && data.pid === target.pid && data.window_id === target.window_id &&
-      !data.owned_windows?.length && data.window_enabled !== false &&
-      Array.isArray(data.elements) && data.snapshot_id, 'Window changed, has a dialog or cannot be read.');
-    const rows = new Map(data.elements.map(row => [row.element_index, row]));
-    return { data, rows, image: screen ? imageOf(result, data) : undefined };
-  }
-
   async observe() {
     this.#refs.clear();
-    const { data, rows, image } = await this.#snapshot(this.#target?.screen);
+    const target = this.#ready();
+    const { result, data } = await this.#call('get_window_state', {
+      ...target, include_accessibility_tree: true, include_screenshot: this.#target.screen, tree_format: 'elements',
+      max_elements: 400, max_image_dimension: 1024, timeout_ms: 2000,
+    });
+    this.#ready();
+    if ((data.pid != null && data.pid !== target.pid) ||
+        (data.window_id != null && data.window_id !== target.window_id)) this.#lostWindow();
+    check(!result.isError && data.pid === target.pid && data.window_id === target.window_id &&
+      !data.owned_windows?.length && Array.isArray(data.elements) && data.snapshot_id, 'Window changed, has a dialog or cannot be read.');
+    const rows = new Map(data.elements.map(row => [row.element_index, row]));
     const controls = [];
     for (const row of rows.values()) {
       const next = control(row, rows);
-      const actions = this.#target.write ? allowed(row, rows) : [];
-      if (actions.length && row.element_token === data.snapshot_id + ':' + row.element_index) {
+      const actions = this.#target.write && !next.protected ? allowed(row, rows) : [];
+      if (actions.length) {
         next.ref = 'w' + ++this.#serial;
         next.actions = actions;
-        this.#refs.set(next.ref, { index: row.element_index, id: fingerprint(row), title: data.window_title, actions });
+        this.#refs.set(next.ref, { token: row.element_token, actions });
       }
       controls.push(next);
     }
     const observations = data.observations || [];
     for (const row of observations.slice(0, 400)) controls.push(control(row, rows));
-    return { controls, image, title: string(data.window_title),
-      truncated: !!(data.elements_complete === false || data.truncated || data.observations_truncated || observations.length > 400) };
+    const truncated = !!(data.elements_complete === false || data.truncated || data.observations_truncated || observations.length > 400);
+    const withhold = !this.#target.screen || truncated || data.degraded || controls.some(c => c.protected);
+    return { controls, image: withhold ? undefined : imageOf(result, data), title: string(data.window_title), truncated };
   }
 
   async act({ ref, type, text }) {
     const entry = this.#refs.get(ref);
     this.#refs.clear();
+    if (!entry && this.#target?.write && !this.#suspended) return { effect: 'refused', stale: true };
     check(this.#target?.write && entry?.actions.includes(type), 'Inspect again and use an approved control.');
     if (type !== 'click') {
       check(typeof text === 'string' && text.length <= 16384 && !text.includes('\0'), 'Invalid text.');
     }
-    // Verify again immediately before dispatch, including after any asynchronous read.
-    const { rows, data } = await this.#snapshot(false);
-    const row = rows.get(entry.index);
-    check(data.window_title === entry.title && row && fingerprint(row) === entry.id && allowed(row, rows).includes(type) &&
-      row.element_token === data.snapshot_id + ':' + row.element_index, 'Control changed. Inspect again.');
-    const args = { ...this.#ready(), element_token: row.element_token, delivery_mode: 'background' };
+    // Consume exactly the SDK token supplied by the last observation.
+    const args = { ...this.#ready(), element_token: entry.token, delivery_mode: 'background' };
     if (type === 'fill') args.value = text;
     if (type === 'type') args.text = text;
     const name = { click: 'click', fill: 'set_value', type: 'type_text' }[type];
-    // During a UIA call Cua can disable a XAML window to prevent activation.
-    // No other request can run here. Both #ready checks require enabled=true.
-    let result;
-    this.#dispatching = true;
-    try { result = await this.#api.callTool(name, JSON.stringify(args)); }
-    finally { this.#dispatching = false; }
+    const { data, result } = await this.#call(name, args);
     this.#ready();
-    const report = JSON.parse(result.structuredJson || '{}');
-    // A refusal may have no delivery. Never call a write successful based on
-    // the request alone or infer background delivery from a missing mode.
-    if (report.effect === 'refused' && report.delivery == null) return { effect: 'refused' };
-    const background = report.delivery?.mode === 'background' && routes.has(report.route);
-    const effect = background && effects.has(report.effect) && (!result.isError || report.effect === 'refused')
-      ? report.effect : 'unknown';
-    return { effect };
+    return outcome(data, result.isError);
   }
 
   close() {
@@ -212,5 +226,6 @@ export class WindowsDriver {
     this.#choices.clear();
     this.#unlock?.();
     this.#unlock = undefined;
+    this.#guard.close?.();
   }
 }

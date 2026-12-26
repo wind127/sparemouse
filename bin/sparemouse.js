@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import pkg from '../package.json' with { type: 'json' };
 import { advertise, running } from '../src/discovery.js';
-import { origin as parseOrigin } from '../src/browser-policy.js';
+import { permissions } from '../src/permissions.js';
 
 const usage = [
   'SpareMouse ' + pkg.version + '   One computer. Two cursors.',
@@ -11,7 +11,8 @@ const usage = [
   '  sparemouse mcp [--allow ORIGIN]  Serve one agent over stdio (repeat --allow)',
   '  sparemouse mcp --name "QA"       Name this agent for the workspace board',
   '  sparemouse mcp --desktop         Use a local Linux desktop image (requires Docker)',
-  '  sparemouse mcp --windows         Request one existing Windows window (background only)',
+  '  sparemouse mcp --windows         Windows Direct · Cua Driver · one approved window, background only',
+  '                                  No focus monitoring. The app may take focus.',
   '  sparemouse mcp --worker --name QA  Accept assignments from a local team queue',
   '  sparemouse team [--jobs 2] [--open]  Schedule tasks in 1 to 4 parallel slots',
   '  sparemouse watch                 List private viewer links for running agents',
@@ -24,48 +25,10 @@ const usage = [
   'See https://github.com/wind127/sparemouse for the guide.'
 ].join('\n');
 
-function permissions(args) {
-  const origins = new Set();
-  let name = '';
-  let desktop = false;
-  let windows = false;
-  let worker = false;
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--windows') {
-      if (windows) throw new Error('Use --windows once.');
-      windows = true;
-      continue;
-    }
-    if (args[i] === '--worker') {
-      if (worker) throw new Error('Use --worker once.');
-      worker = true;
-      continue;
-    }
-    if (args[i] === '--desktop') {
-      if (desktop) throw new Error('Use --desktop once.');
-      desktop = true;
-      continue;
-    }
-    if (args[i] === '--name') {
-      const value = args[++i]?.trim();
-      if (name || !value || value.startsWith('--') || !/^[\p{L}\p{N} _.-]{1,40}$/u.test(value)) {
-        throw new Error('Give the workspace one short name using letters, numbers, spaces, _ . or -');
-      }
-      name = value;
-      continue;
-    }
-    try {
-      if (args[i] !== '--allow') throw new Error();
-      origins.add(parseOrigin(args[++i]));
-    } catch {
-      throw new Error('Use --allow followed by an exact HTTP(S) origin, e.g. --allow https://example.org');
-    }
-  }
-  if (desktop && origins.size) throw new Error('The Linux desktop is offline. Remove --allow.');
-  return { pages: [...origins], name, desktop, worker, windows };
-}
-
 async function main([command = 'demo', ...args]) {
+  if ([command, ...args].some(arg => arg.startsWith('--mode=') || (arg === '--mode' && command !== 'mcp'))) {
+    throw new Error('Only mcp --windows accepts --mode direct.');
+  }
   if (command === '--open' || args.includes('--open')) {
     // Do not send authenticated viewer traffic to Playwright debug logs.
     delete process.env.DEBUG;
@@ -110,7 +73,6 @@ async function main([command = 'demo', ...args]) {
     }
     return;
   }
-  const { startDesk } = await import('../src/server.js');
   const isMcp = command === 'mcp';
   if (command === 'team' && args.length && (args.length !== 2 || args[0] !== '--jobs' || !/^[1-4]$/.test(args[1]))) {
     throw new Error('Use team --jobs with a number from 1 to 4.');
@@ -118,6 +80,7 @@ async function main([command = 'demo', ...args]) {
   const options = isMcp ? { kind: 'mcp', ...permissions(args) }
     : command === 'team' ? { kind: 'team', jobs: Number(args[1] || 2) }
     : { kind: command === 'board' ? 'board' : 'demo' };
+  const { startDesk } = await import('../src/server.js');
   const { url, desk, inbox, close } = await startDesk(options);
   let dispose, stopping;
   const stop = () => stopping ??= (async () => {

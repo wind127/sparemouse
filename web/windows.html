@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Windows · SpareMouse</title>
+  <title>Windows Direct · SpareMouse</title>
   <link rel="icon" href="/mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/windows.css">
@@ -16,16 +16,15 @@
       <button id="language">简体中文</button>
     </nav>
     <header>
-      <div>
-        <h1 id="heading" data-zh="Windows 本机窗口">Windows workspace</h1>
-        <p data-zh="仅后台操作 · 每个会话只授权一个窗口">Background only · One window per session</p>
-      </div>
+      <h1 id="heading" data-zh="窗口共享">Window sharing</h1>
       <div class="state" id="badge"><i></i><span id="mode" role="status" data-zh="连接中">Connecting</span></div>
+      <p><strong id="windows-mode">Windows Direct</strong> <span data-zh="一个窗口 · 仅限后台">One window · Background only</span></p>
     </header>
     <p id="notice" role="alert" hidden></p>
     <div id="setup" class="columns">
       <section class="panel">
         <h2 data-zh="选择要共享的窗口">Choose a window to share</h2>
+        <p id="policy" data-zh="SpareMouse 直接调用 Cua Driver 在后台操作，不持续监测前台切换。应用仍可能自行获取焦点。">SpareMouse calls Cua Driver directly for background actions. It does not monitor foreground changes. The app can still take focus.</p>
         <p data-zh="将目标窗口留在后台，保持未最小化状态。列表仅供你查看。">Leave the app open in the background without minimizing it. Only the operator sees this list.</p>
         <div class="picker">
           <select id="window" aria-label="Background window" data-zh-aria-label="后台窗口" disabled>
@@ -33,10 +32,11 @@
           </select>
           <button id="refresh" data-zh="获取窗口" disabled>List windows</button>
         </div>
+        <p id="permissions" data-zh="默认只允许读取控件。输入和截图分别授权。">By default the agent can only read controls. Allow input and images separately.</p>
         <label class="permission">
           <input type="checkbox" id="write" autocomplete="off">
-          <span><b data-zh="允许点击按钮和输入文字">Allow button clicks and text input</b>
-            <small id="write-note"></small>
+          <span><b data-zh="允许点击控件和输入文字">Allow control clicks and text input</b>
+            <small data-zh="填写操作可能替换整个文档。">Filling a field can replace a whole document.</small>
           </span>
         </label>
         <label class="permission">
@@ -49,10 +49,10 @@
       </section>
       <aside class="panel">
         <div class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 9h20M6 6.5h.1M9 6.5h.1M12 6.5h.1"/></svg> Windows · Cua Driver</div>
-        <h2 data-zh="这是本机上的真实应用">This is a live app on your PC</h2>
-        <p data-zh="仅选择可信的应用。窗口中的文字可发送给你的模型，操作会影响真实文件和账户。">Choose a trusted app. Your model may receive window text. Actions can affect real files and accounts.</p>
-        <p data-zh="SpareMouse 不会启动应用、切换前台或发送全局按键。应用自身仍可能打开弹窗或抢占焦点。">SpareMouse won’t launch an app, bring it forward or send global keystrokes. An app can still open dialogs or take focus itself.</p>
-        <p data-zh="要编辑同一窗口，请先接管。关闭此页不会撤销授权。">Take over before editing the same window. Closing this tab does not revoke access.</p>
+        <h2 data-zh="查看进度，随时接管">Follow along and take over</h2>
+        <p data-zh="这里会显示 Agent 最近一次读取的控件。你可以暂停任务，或先接管窗口，编辑完再交还。">See the latest controls the agent read. You can pause the task or take over the window, edit in the app and hand it back.</p>
+        <p data-zh="仅选择可信的应用。窗口文字可能发给模型，操作会影响本机的真实文件和账户。">Choose a trusted app. Your model may receive window text. Actions can affect real files and accounts on your PC.</p>
+        <p data-zh="SpareMouse 不会启动应用、切换前台或发送全局按键。关闭此页不会撤销授权。">SpareMouse won’t launch an app, bring it forward or send global keystrokes. Closing this tab does not revoke access.</p>
       </aside>
     </div>
     <section id="workspace" hidden>
@@ -88,6 +88,7 @@
     </section>
     <section id="ended" class="panel" hidden>
       <h2 data-zh="已停止共享">Sharing stopped</h2>
+      <p id="failure" hidden></p>
       <p data-zh="应用仍然打开。请检查上次操作的结果。要再次授权，请重新启动此 MCP 会话。">The app stays open. Check the last action. Restart this MCP session to authorize another window.</p>
     </section>
   </main>

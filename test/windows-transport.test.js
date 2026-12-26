@@ -2,6 +2,80 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
 import manifest from '../windows/package.json' with { type: 'json' };
+import { Session } from '../src/session.js';
+import { windowsServer } from '../src/windows-mcp.js';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+
+test('a readback timeout preserves an uncertain write and reports the crash through Windows MCP', async t => {
+  const { connectDriver } = await import('../src/windows.js');
+  const child = new EventEmitter();
+  const events = [];
+  child.kill = () => child.emit('exit', 1);
+  child.send = ({ method }) => {
+    events.push(method);
+    if (events.length > 3) return; // The post-write observation never completes.
+    const value = { attach: { write: true, screen: false }, observe: { controls: [{ ref: 'w1' }] },
+      act: { effect: 'unverifiable' } }[method];
+    queueMicrotask(() => child.emit('message', { value }));
+  };
+  const ready = connectDriver(child, { onCrash: error => session.fail(error) }, 100);
+  child.emit('message', { ready: true, windowsMode: 'direct' });
+  const session = new Session({ browser: await ready, kind: 'mcp', windows: true, origins: [] });
+  const server = windowsServer(session, value => ({ content: [{ type: 'text', text: JSON.stringify(value) }] }));
+  const client = new Client({ name: 'timeout', version: '1' });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await server.connect(a);
+  await client.connect(b);
+  t.after(async () => { await client.close(); await server.close(); await session.close(); });
+  const call = async (name, args = {}) => JSON.parse((await client.callTool({
+    name: 'windows_' + name, arguments: args })).content[0].text);
+  await session.windowCommand({ command: 'authorize', key: 'key', epoch: 0, write: true, screen: false });
+  const { revision } = await call('inspect');
+  const step = await call('step', { revision, action: { ref: 'w1', type: 'click' } });
+  assert.equal(step.effect, 'unverifiable');
+  assert.equal(step.applied, null);
+  assert.equal(step.snapshot, null);
+  assert.match(step.observationError, /driver stopped/i);
+  const status = await call('status');
+  assert.equal(status.mode, 'error');
+  assert.match(status.reason, /driver stopped/i);
+  await assert.rejects(session.inspect());
+  assert.deepEqual(events, ['attach', 'observe', 'act', 'observe']);
+});
+
+test('the private child confirms its startup policy and reports only requested SDK call names', async () => {
+  const { connectDriver } = await import('../src/windows.js');
+  for (const mode of ['direct', 'strict', undefined]) {
+    const child = new EventEmitter();
+    const calls = [];
+    child.kill = () => child.emit('exit', 1);
+    child.send = () => {};
+    const ready = connectDriver(child, { onSdkCall: name => calls.push(name) });
+    child.emit('message', { ready: true, windowsMode: mode });
+    if (mode !== 'direct') {
+      await assert.rejects(ready, /mode/i);
+      continue;
+    }
+    const app = await ready;
+    const pending = app.observe();
+    child.emit('message', { sdkCall: 'get_window_state' });
+    child.emit('message', { value: { controls: [] } });
+    assert.deepEqual(await pending, { controls: [] });
+    assert.deepEqual(calls, ['get_window_state']);
+    const close = app.close();
+    child.emit('exit', 0);
+    await close;
+  }
+});
+
+test('startup validates policy before launching the native driver', async () => {
+  const { validateWindowsMode, createWindows } = await import('../src/windows.js');
+  assert.equal(validateWindowsMode(), 'direct');
+  for (const mode of [null, '', 'strict', 'strict ', 'DIRECT', 'foreground']) {
+    assert.throws(() => createWindows({ windowsMode: mode }), /mode/i);
+  }
+});
 
 test('native child gets Windows paths without client secrets or driver overrides', async () => {
   const { driverEnvironment } = await import('../src/windows.js');
@@ -38,9 +112,9 @@ async function transport(timeout = 1000) {
   child.send = msg => { events.push(msg); };
   child.kill = () => { child.killed = true; child.emit('exit', 1); };
   const ready = connectDriver(child, {
-    onCrash: err => events.push(err.message), onPause: () => events.push('pause'),
+    onCrash: err => events.push(err.message),
   }, timeout);
-  child.emit('message', { ready: true });
+  child.emit('message', { ready: true, windowsMode: 'direct' });
   return { app: await ready, child, events };
 }
 
@@ -58,10 +132,12 @@ test('only one native call in flight, suspension does not queue behind a blocked
   assert.equal(events.at(-1).method, 'close');
 });
 
-test('an unavailable target is reported even without pending MCP work', async () => {
+test('a child crash is reported while idle and during a write', async () => {
   const { app, child, events } = await transport();
-  child.emit('message', { blocked: true });
-  assert.deepEqual(events, ['pause']);
+  const idle = await transport();
+  idle.child.emit('exit', 1);
+  assert.match(idle.events[0], /stopped/i);
+  await idle.app.close();
   const call = app.act({ type: 'click', ref: 'w1' });
   child.emit('exit', 1);
   await assert.rejects(call, /stopped/i);

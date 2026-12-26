@@ -2,9 +2,40 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { promisify } from 'node:util';
 import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { mkdtemp, rmdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { nativeFixture } from './windows-fixture.js';
+
+// Also runnable from an unpacked npm archive after installing both dependency
+// sets. No app enumeration, authorization, capture or input in this test.
+test('native CLI connections confirm their actual worker mode before any grant', {
+  skip: process.platform !== 'win32' || !existsSync('windows/node_modules/@trycua/cua-driver/package.json'),
+}, async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'sparemouse-native-'));
+  t.after(() => rmdir(dir));
+  const clients = [];
+  try {
+    for (const args of [
+      ['--windows'],
+      ['--name', 'Windows-Direct', '--mode', 'direct', '--windows'],
+    ]) {
+      const client = new Client({ name: 'windows-startup', version: '1.0' });
+      clients.push(client);
+      await client.connect(new StdioClientTransport({ command: process.execPath,
+        args: ['bin/sparemouse.js', 'mcp', ...args], env: { SPAREMOUSE_RUNTIME_DIR: dir }, stderr: 'pipe' }));
+      const response = await client.callTool({ name: 'windows_status', arguments: {} });
+      const status = JSON.parse(response.content[0].text);
+      assert.equal(status.mode, 'paused');
+      assert.equal(status.windowsMode, 'direct');
+      assert.equal(status.delivery, 'background');
+      assert.ok((await client.callTool({ name: 'windows_inspect', arguments: {} })).isError);
+    }
+  } finally { await Promise.all(clients.map(client => client.close())); }
+});
 
 test('CLI exposes an explicit Windows mode with no foreground, launch, worker or browser switches', async () => {
   const run = args => promisify(execFile)(process.execPath, ['bin/sparemouse.js', ...args], { windowsHide: true, timeout: 6000 });
@@ -42,6 +73,7 @@ test('agent cannot select windows, activate or use coordinates, or inspect durin
   };
   const status = await call('status');
   assert.equal(status.backend, 'windows');
+  assert.equal(status.windowsMode, 'direct');
   assert.equal(status.delivery, 'background');
   const first = await call('inspect');
   assert.equal(first.image, undefined, 'pixel data is opt-in per client call');

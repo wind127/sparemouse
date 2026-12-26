@@ -1,6 +1,6 @@
 # Install SpareMouse
 
-For the optional **Windows native background** experiment, follow the [source guide](docs/windows-native.md). [Windows 原生后台操作指南](docs/windows-native.md#中文指南)
+To give an agent access to **one open Windows app**, follow the [Windows Direct source guide](docs/windows-native.md). Use the current checkout for Direct. The portable ZIP and npm commands below run the browser demo. [Windows 单窗口后台操作指南](docs/windows-native.md#中文指南)
 
 [中文快速上手](docs/quickstart.zh-CN.md) · [Copy a setup prompt / 复制部署提示词](docs/prompts.md) · [Troubleshooting](docs/launch.md#troubleshooting)
 

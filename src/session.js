@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { EventEmitter, once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
+import { windowsMode, windowsStopped } from './windows.js';
 
 function requireState(condition, message) {
   if (!condition) throw new Error(message);
@@ -44,7 +45,7 @@ export class Session extends EventEmitter {
 
   status() {
     const { mode, origins, note, reason } = this;
-    return { mode, origins, note, reason };
+    return { mode, origins, note, reason, ...(this.windows ? { windowsMode } : {}) };
   }
 
   view(client) {
@@ -136,8 +137,10 @@ export class Session extends EventEmitter {
       requireState(epoch === this.epoch, 'Control changed during the action. Inspect again before continuing.');
       return value;
     } catch (error) {
+      if (this.windows && this.mode === 'error') throw new Error(windowsStopped);
       if (epoch !== this.epoch) throw new Error('Control changed. An action may have completed. Inspect before continuing.');
-      if (this.windows) await this.pauseWindow('Operation interrupted. Check the app before resuming.');
+      if (this.windows) await this.#pauseWindow(request?.aborted
+        ? 'Operation interrupted. Check the app before resuming.' : message(error));
       if (request?.aborted) {
         this.label = 'Request cancelled. Inspect before continuing.';
         this.emit('change');
@@ -190,8 +193,11 @@ export class Session extends EventEmitter {
     this.label = labels[action.type];
     this.emit('change');
     const result = await this.#agentCall(signal => this.#browser.act(action, signal), request);
-    if (this.windows && !['confirmed', 'unverifiable'].includes(result?.effect)) {
-      await this.pauseWindow('Check the last action in the app. Do not repeat it automatically.');
+    // The Windows adapter only returns these effects with background evidence.
+    if (this.windows && !['confirmed', 'unverifiable', 'partial', 'suspected_noop'].includes(result?.effect) &&
+        !(result?.effect === 'refused' && result.stale === true)) {
+      await this.#pauseWindow(result?.effect === 'refused' ? 'Background action refused. Check the app before resuming.'
+        : 'Background delivery could not be verified. Check the app. Do not repeat the action automatically.');
       return result;
     }
     this.label = 'Waiting for the next step';
@@ -202,12 +208,13 @@ export class Session extends EventEmitter {
   // Operator-only. A grant cannot be switched to a new window in the same MCP session.
   async windowCommand({ command, epoch, key, write, screen }) {
     requireState(this.windows && !this.#closed && this.epoch === epoch, 'Window controls have changed.');
-    if (command === 'revoke') {
-      this.#target = undefined;
-      return this.close();
-    }
+    if (command === 'revoke') return this.close();
     requireState(!this.#target && this.mode === 'paused', 'Start a new session to select another window.');
-    if (command === 'windows') return { choices: await this.#exclusive(() => this.#browser.list()) };
+    if (command === 'windows') {
+      const choices = await this.#exclusive(() => this.#browser.list());
+      requireState(!this.#closed && this.epoch === epoch, 'Window controls have changed.');
+      return { choices };
+    }
     requireState(command === 'authorize' && typeof key === 'string' &&
       typeof write === 'boolean' && typeof screen === 'boolean', 'Select a window and its permissions.');
     const grant = await this.#exclusive(() => this.#browser.attach({ key, write, screen }));
@@ -217,7 +224,7 @@ export class Session extends EventEmitter {
     this.#change('running');
   }
 
-  async pauseWindow(reason = 'Window unavailable or active. Check it before resuming.') {
+  async #pauseWindow(reason) {
     if (!this.windows || this.#closed || this.mode !== 'running') return;
     this.reason = reason;
     await this.control({ target: 'paused', epoch: this.epoch });
@@ -319,7 +326,8 @@ export class Session extends EventEmitter {
 
   fail(error) {
     if (this.#closed || this.mode === 'error') return;
-    this.error = message(error);
+    this.error = this.windows ? windowsStopped : message(error);
+    if (this.windows) this.reason = this.error;
     this.#controller?.abort();
     this.#change('error');
   }
@@ -327,6 +335,10 @@ export class Session extends EventEmitter {
   async close() {
     if (this.#closed) return;
     this.#closed = true;
+    if (this.windows) {
+      this.#target = undefined;
+      this.reason = this.note = '';
+    }
     this.#controller?.abort();
     this.#change('closed');
     await this.#browser.close();

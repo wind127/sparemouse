@@ -1,8 +1,12 @@
 # <img src="web/mark.svg" width="38" alt=""> SpareMouse
 
-**One computer. Two cursors. You and AI, working together.**
+**One computer. Two cursors. Keep coding while your AI tests the form.**
 
-Keep coding while your AI tests a form. SpareMouse gives the agent its own browser and cursor, so you can keep your editor in focus. Watch live, take over one field, then hand back the same page.
+SpareMouse gives each agent its own browser. Watch the form fill in on a private board. Spot a mistake? Take over that page, fix one field and hand it back. The agent has to inspect the updated page before it can act again. Other workspaces can keep running.
+
+In [10 browser trials with version 0.4.0 on one PC](docs/evaluation.md#browser-measurements), the editor received **2,778 simulated characters without losing focus** while the task browser completed 30 rows. After each handback, the test tried to replay an action from before takeover. SpareMouse blocked all 10 attempts.
+
+**[Windows Direct](docs/windows-native.md)** · Share one window, with separate permissions for input and images. SpareMouse calls Cua Driver directly and never repeats an unconfirmed click automatically. Check the result first. Apps can still take focus. Available from source.
 
 **[Install with one prompt](#install-with-one-prompt)**　·　[Windows x64](https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1-windows-x64.zip)　·　[Connect your AI](#connect-your-ai)　·　**English**　·　[简体中文](README.zh-CN.md)
 
@@ -38,7 +42,7 @@ Use a desktop with Edge, Chrome or full Playwright Chromium. Click **Start demo*
 | Compare sources | Copying titles from 20 tabs is tedious. It's easy to miss a broken link. | [Paste up to 20 URLs](docs/team.md#collect-real-sources). Export one ordered CSV, including failed pages. |
 | Run several agents | They can overwrite each other's work or share a login. | [Use a separate worker per agent](docs/team.md#give-an-agent-a-task). Pass a chosen result to the next task. |
 | Review notes and spreadsheets | You want to check the draft in the app before keeping it. | [Open an offline Linux desktop](docs/desktop.md), edit a Gnumeric cell and export the recalculated sheet. |
-| Work in a Windows app | Your keyboard and mouse need to stay yours. | [Share one existing background window](docs/windows-native.md) with Cua Driver. Start read-only and opt into writes or images separately. Experimental, source checkout only. |
+| Review a Windows draft | You want the agent to read a draft before you let it edit. | [Share one window](docs/windows-native.md#authorize-and-supervise) with input and images off. Reconnect to change permissions. Experimental, from source. |
 
 ## Two agents, one budget
 
@@ -93,7 +97,13 @@ Double-click **Start Team.cmd** or use [the team setup prompt](docs/prompts.md#t
 
 ## Does typing really keep working?
 
-In [10 Windows trials on 0.4.0](docs/evaluation.md#browser-measurements), the test editor received **2,778 / 2,778 simulated characters** with **zero blur events**. The other browser completed 30 rows. A forced focus change triggered the detector. These checks measure the test editor on one machine.
+The [0.4.0 browser tests](docs/evaluation.md#browser-measurements) checked both sides of the handoff on one Windows PC. These measurements cover separate browsers. Native Windows apps can behave differently.
+
+| What was running | Result across 10 trials |
+| --- | --- |
+| Simulated typing in the viewer while a second browser filled a table | The editor received **2,778 of 2,778 characters** with **zero blur events**. The task browser completed all 30 rows. |
+| An agent attempting to inspect, capture or write during takeover | SpareMouse blocked all 30 requests. |
+| An agent trying an old action after handback | SpareMouse rejected all 10 stale actions. |
 
 **Know the limits.** Each browser has a temporary profile, one tab and access to the host network. Pause stops new agent actions. Page scripts can keep running. Save files before closing the main window. Keep private viewer links to yourself. Only the optional Linux desktop requires Docker.
 

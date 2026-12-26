@@ -1,5 +1,5 @@
 import { token, headers, viewerLink } from './private.js';
-import { t, language, activity as localLabel } from './language.js';
+import { t, language, activity as localLabel, windowsPause, windowsScope } from './language.js';
 
 const $ = id => document.getElementById(id);
 const sessions = $('sessions');
@@ -63,7 +63,7 @@ function suspend(message) {
 }
 
 function update(card, session) {
-  const { name, site, label, reason, engine, link } = session;
+  const { name, site, label, reason, engine, link, windowsMode, scope } = session;
   const mode = Object.hasOwn(modes, session.mode) ? session.mode : 'error';
   const visible = mode === 'running' || mode === 'paused';
   card.root.dataset.mode = card.state.dataset.mode = mode;
@@ -74,12 +74,19 @@ function update(card, session) {
   card.preview.alt = t('Workspace preview', '工作区预览');
   text(card.root.querySelector('.site'), visible ? site : '');
   text(card.root.querySelector('.engine'), engine);
-  const activity = mode === 'paused' ? reason || t('Automation paused', '自动操作已暂停')
+  const access = card.root.querySelector('.windows-access');
+  const direct = windowsMode === 'direct';
+  access.hidden = !direct;
+  text(access, direct ? 'Windows Direct · ' + windowsScope(scope) : '');
+  const paused = direct ? windowsPause(session) : reason || t('Automation paused', '自动操作已暂停');
+  const activity = mode === 'paused' ? paused
     : mode === 'human' ? t('A viewer has control', '操作员已接管')
     : mode === 'switching' ? t('Transferring control', '正在交接控制权')
     : mode === 'error' ? t('Open the workspace for details', '打开工作区查看详情') : localLabel(label);
   text(card.root.querySelector('.activity'), activity);
   const message = mode === 'human' ? t('Preview hidden during manual control', '人工接管中，已隐藏画面')
+    : direct && mode === 'paused' ? t('Preview hidden while paused', '暂停期间已隐藏画面')
+    : direct && mode === 'running' && !scope?.screen ? t('Image sharing is off.', '未开启截图共享。')
     : visible ? t('Waiting for a preview', '正在等待画面') : t('Preview unavailable', '暂时无法预览');
   preview(card, visible && site && typeof session.image === 'string' ? session.image : '', message, session.mimeType);
   card.link = viewerLink(link);

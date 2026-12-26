@@ -15,7 +15,8 @@ export class Desk extends EventEmitter {
   #generation = 0;
   #openWindows;
 
-  constructor({ pace = 1, name = '', desktop = false, managed = false, windows = false, openWindows = createWindows } = {}) {
+  constructor({ pace = 1, name = '', desktop = false, managed = false,
+    windows = false, openWindows = createWindows } = {}) {
     super();
     this.name = name;
     this.managed = managed;
@@ -37,7 +38,6 @@ export class Desk extends EventEmitter {
         throw new Error('Windows requires a separate MCP workspace.');
       }
       const browser = await this.#openWindows({
-        onPause: () => this.session?.pauseWindow(),
         onCrash: error => this.session?.fail(error),
       });
       this.url = 'about:blank';
@@ -109,6 +109,7 @@ export class Desk extends EventEmitter {
   async command(body, client) {
     const session = this.session;
     if (this.#closing || this.#loading || body?.id !== session.id) throw new Error('The workspace has changed.');
+    if (session.windows && ('windowsMode' in body || 'mode' in body)) throw new Error('Windows supports Direct mode only.');
     switch (body.command) {
       case 'windows':
       case 'authorize':

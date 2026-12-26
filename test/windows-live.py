@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
-if (sys.platform != "win32" or os.environ.get("GITHUB_ACTIONS") != "true"
+if (not __debug__ or sys.platform != "win32" or os.environ.get("GITHUB_ACTIONS") != "true"
         or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted"
         or os.environ.get("SPAREMOUSE_OS_SMOKE") != "1"
         or os.environ.get("SPAREMOUSE_INBOX") not in ("classic", "modern")):
@@ -87,12 +87,17 @@ def launch_path(kind):
     return system / ("calc.exe" if modern else "win32calc.exe")
 
 
-def run(kind):
+def run(kind, *, tabs=False):
+    assert not tabs or (modern and kind == "notepad")
     exe = launch_path(kind)
     assert exe.is_file(), "Missing Windows fixture " + exe.name
     args = [str(exe)]
     if modern and kind == "notepad":
-        document = Path(os.environ["RUNNER_TEMP"]) / ("SpareMouse-" + uuid4().hex + ".txt")
+        folder = Path(os.environ["RUNNER_TEMP"])
+        if tabs:
+            folder = folder / uuid4().hex
+            folder.mkdir()
+        document = folder / ("SpareMouse-" + uuid4().hex + ".txt")
         document.touch(exist_ok=False)
         args.append(str(document))
     before = set(visible_windows())
@@ -125,8 +130,11 @@ def run(kind):
         # A brand-new hosted desktop may start with no foreground window or
         # Calculator as the active app. Give the CI observer its own console.
         # No focus API is used. Only start MCP after a separate window exists.
+        observer = [__file__, kind, str(pid), str(hwnd)]
+        if tabs:
+            observer = [Path(__file__).with_name("windows-notepad.py"), str(pid), str(hwnd), document]
         monitor = subprocess.run(
-            [sys.executable, "-I", "-B", "-X", "utf8", __file__, kind, str(pid), str(hwnd)],
+            [sys.executable, "-I", "-B", "-X", "utf8", *observer],
             creationflags=subprocess.CREATE_NEW_CONSOLE, stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT, timeout=115)
         print(monitor.stdout.decode("utf-8", "replace"))
@@ -176,7 +184,6 @@ def observe(kind, pid, hwnd):
     assert monitor
     samples = 0
     disabled = 0
-    inspected = False
     inserted = False
     message = w.MSG()
     try:
@@ -195,15 +202,6 @@ def observe(kind, pid, hwnd):
             disabled += int(not enabled(hwnd))
             for i, value in enumerate(snapshot()):
                 changes[i] += int(value != initial[i])
-            # Simulate one operator review only on this isolated test desktop.
-            # An actual focus change, a second event or a Notepad event always fails.
-            if not modern and kind == "calc" and len(events) == 1 and not inspected and not any(changes):
-                first = events[0]
-                if (first["target"] and not first["foreground_changed"] and not first["focus_changed"]
-                        and time.time_ns() // 1_000_000 - started - first["ms"] >= 100):
-                    job.stdin.write(b"REVIEWED\n")
-                    job.stdin.flush()
-                    inspected = True
             if editor and not inserted and not events and not any(changes) and samples % 5 == 0:
                 if text_of(editor, 20) == "Hello 你好":
                     job.stdin.write(b"TYPED\n")
@@ -214,19 +212,20 @@ def observe(kind, pid, hwnd):
         unhook(monitor)
     output = job.stdout.read().decode("utf-8", "replace")
     print(output)
-    print(exe.name, "samples", samples, "foreground/focus/cursor/clipboard changes", changes,
-          "foreground events", len(events), events[:8], flush=True)
+    print(exe.name, "MCP test exit code", job.returncode, "samples", samples,
+          "foreground/focus/cursor/clipboard changes", changes, "foreground events", len(events), events[:8], flush=True)
     print("Samples during temporary UIA input shield:", disabled, "still enabled after operation:", bool(enabled(hwnd)))
     assert enabled(hwnd), "Window left disabled after native dispatch"
     assert not job.returncode, "Real MCP check failed"
-    assert samples and not any(changes), "Unexpected desktop interference"
-    assert len(events) == output.count("Guard paused and test operator handed back") == int(inspected), (
-        "Every foreground notification must block the agent until an independent handback")
     if kind == "notepad":
         assert visible(hwnd) and pid_of(hwnd) == pid
         assert inserted and editor_in(hwnd, pid) == editor
         assert text_of(editor) == "SpareMouse 后台输入 17 × 23 = 391", "Unexpected Notepad contents"
         print("Independent WM_GETTEXT matched both Unicode insertion and replacement.")
+    # Task completion and focus are separate verdicts. A brief event can
+    # occur between samples even when Calculator displays the correct result.
+    assert samples and not any(changes), "Unexpected desktop interference"
+    assert not events, "Independent observer detected a foreground event"
 
 
 if __name__ == "__main__":

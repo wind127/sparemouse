@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { once } from 'node:events';
 import { Desk } from './desk.js';
+import { validateWindowsMode } from './windows.js';
 import { previews } from './discovery.js';
 
 const assets = new Map([
@@ -63,7 +64,9 @@ function stream(desk, response, client) {
 }
 
 export async function startDesk({ kind = 'demo', pages = [], pace = 1, name = '', desktop = false,
-  worker = false, jobs = 2, managed = false, windows = false, openWindows } = {}) {
+  worker = false, jobs = 2, managed = false, windows = false, windowsMode, openWindows } = {}) {
+  if (!windows && windowsMode !== undefined) throw new Error('Use --mode only with mcp --windows.');
+  if (windowsMode !== undefined) validateWindowsMode(windowsMode);
   if (windows && (kind !== 'mcp' || worker || desktop || managed || pages.length)) {
     throw new Error('Windows requires its own MCP session without --worker, --desktop or --allow.');
   }
@@ -123,10 +126,12 @@ export async function startDesk({ kind = 'demo', pages = [], pace = 1, name = ''
         catch (error) { return end(409, { error: error.message }); }
       }
       if (method === 'GET' && url === '/preview' && kind === 'mcp') {
-        const { id, mode, label, reason, engine, url: current, windows: native } = desk.view(client);
+        const { id, mode, label, reason, engine, url: current, windows: native, windowsMode } = desk.view(client);
         if (native) {
+          const target = native.target;
+          const scope = target && !['closed', 'error'].includes(mode) ? { write: target.write, screen: target.screen } : null;
           const image = mode === 'running' && native.snapshot?.image;
-          return end(200, { id, mode, label, reason, engine, site: mode === 'running' ? native.target.app : '',
+          return end(200, { id, mode, windowsMode, scope, label, reason, engine, site: mode === 'running' ? target.app : '',
             image: image?.data || '', mimeType: image?.mimeType });
         }
         const visible = mode === 'running' || mode === 'paused';
