@@ -1,13 +1,13 @@
-# Install SpareMouse 0.4.0
+# Install SpareMouse 0.4.1
 
-For the optional **Windows native background** experiment, follow the [source guide](docs/windows-native.md). The v0.4.0 downloads predate this feature. [Windows 原生后台操作指南](docs/windows-native.md#中文指南)
+For the optional **Windows native background** experiment, follow the [source guide](docs/windows-native.md). [Windows 原生后台操作指南](docs/windows-native.md#中文指南)
 
 [中文快速上手](docs/quickstart.zh-CN.md) · [Copy a setup prompt / 复制部署提示词](docs/prompts.md) · [Troubleshooting](docs/launch.md#troubleshooting)
 
-**For a person.** On Windows 11 x64, extract the [ZIP](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-windows-x64.zip) and double-click **Start SpareMouse.cmd**. If you have Node.js 22.13+ and a desktop browser, this command works across Windows, macOS and Linux.
+**For a person.** On Windows 11 x64, extract the [ZIP](https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1-windows-x64.zip) and double-click **Start SpareMouse.cmd**. If you have Node.js 22.13+ and a desktop browser, this command works across Windows, macOS and Linux.
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz --open
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1.tgz --open
 ```
 
 Click **Start demo**. Save your CSV before closing the main window. The demo uses local sample data and a script. No model, login or Docker is required.
@@ -18,13 +18,13 @@ Run only the mode the user requested. Default to **demo**. Work as the current u
 
 ### 1. Choose one install path
 
-Use an existing verified 0.4.0 installation if available. Otherwise use a fresh, user-writable folder. For a source request use [Source](#source) instead.
+Use an existing verified 0.4.1 installation if available. Otherwise use a fresh, user-writable folder. For a source request use [Source](#source) instead.
 
-- **Windows 11 x64**. Download the [portable ZIP](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-windows-x64.zip) and [SHA256SUMS](https://github.com/wind127/sparemouse/releases/download/v0.4.0/SHA256SUMS). Match the exact filename and SHA-256 before extracting. From the extracted `SpareMouse` folder run `.\runtime\node.exe .\bin\sparemouse.js doctor`. The ZIP includes Node.js.
+- **Windows 11 x64**. Download the [portable ZIP](https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1-windows-x64.zip) and [SHA256SUMS](https://github.com/wind127/sparemouse/releases/download/v0.4.1/SHA256SUMS). Match the exact filename and SHA-256 before extracting. From the extracted `SpareMouse` folder run `.\runtime\node.exe .\bin\sparemouse.js doctor`. The ZIP includes Node.js.
 - **macOS, Linux or another platform with Node.js 22.13+ and npm**. Install into a dedicated local folder, without a global npm install. In that folder run the two commands below. In PowerShell, use `npm.cmd` if script execution is restricted.
 
 ```sh
-npm install --prefix . --no-audit --no-fund --ignore-scripts https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz
+npm install --prefix . --no-audit --no-fund --ignore-scripts https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1.tgz
 node ./node_modules/sparemouse/bin/sparemouse.js doctor
 ```
 
@@ -63,21 +63,21 @@ Replace both placeholders with actual paths. Register only the default offline s
 
 ### Linux desktop
 
-Only for an explicit offline desktop request. Require a running local Docker Engine with Linux containers. Build from the ZIP or the matching [source tag](https://github.com/wind127/sparemouse/tree/v0.4.0). The Node package alone has no Dockerfile. Reuse a trusted local image if present. From the directory containing `desktop/`, build the missing image and verify it.
+Only for an explicit offline desktop request. Require a running local Docker Engine with Linux containers. Build from the ZIP or the matching [source tag](https://github.com/wind127/sparemouse/tree/v0.4.1). The Node package alone has no Dockerfile. Reuse a trusted local image if present. From the directory containing `desktop/`, build the missing image and verify it.
 
 ```sh
 docker build -t sparemouse-desktop:0.3.0 ./desktop
 docker image inspect sparemouse-desktop:0.3.0
 ```
 
-Use the Codex steps above with server name `sparelinux` and arguments `mcp --desktop --name Native`. The 0.4.0 app uses the 0.3.0 image. [Desktop guide](docs/desktop.md)
+Use the Codex steps above with server name `sparelinux` and arguments `mcp --desktop --name Native`. The 0.4.1 app uses the 0.3.0 image. [Desktop guide](docs/desktop.md)
 
 ## Source
 
 Use a fresh location or an existing checkout of this tag without overwriting edits. The command below assumes Node.js 22.13+, npm, Git and a compatible browser.
 
 ```sh
-git clone --depth 1 --branch v0.4.0 https://github.com/wind127/sparemouse.git
+git clone --depth 1 --branch v0.4.1 https://github.com/wind127/sparemouse.git
 cd sparemouse
 npm ci --ignore-scripts
 node bin/sparemouse.js doctor

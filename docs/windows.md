@@ -1,6 +1,6 @@
 # SpareMouse on Windows
 
-For Windows 11 x64 with Edge, Chrome or full Playwright Chromium. The [portable ZIP](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-windows-x64.zip) includes Node.js. You can run it without installing npm, changing PATH or using an administrator account.
+For Windows 11 x64 with Edge, Chrome or full Playwright Chromium. The [portable ZIP](https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1-windows-x64.zip) includes Node.js. You can run it without installing npm, changing PATH or using an administrator account.
 
 To have a local coding assistant handle [setup](../INSTALL.md), paste this line.
 
@@ -70,7 +70,7 @@ The ZIP also includes an optional Linux desktop build recipe in `desktop`. That 
 Compare the SHA-256 value with the checksum supplied by the publisher over a trusted channel. Run this command in the folder containing your downloaded ZIP, adjusting the version if needed.
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\sparemouse-0.4.0-windows-x64.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\sparemouse-0.4.1-windows-x64.zip
 ~~~
 
 ## Build from source

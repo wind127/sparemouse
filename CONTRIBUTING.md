@@ -65,6 +65,17 @@ Use `node scripts/capture.js` to record the actual demo with automated typing. I
 
 The [Windows release builder](docs/windows.md#build-from-source) creates a separate portable ZIP. Keep the exact source, dependency lockfile, included licenses, release hashes and versioned download URLs aligned.
 
+## Optional npm publishing
+
+GitHub Releases host the downloads. The [npm workflow](https://github.com/wind127/sparemouse/actions/workflows/publish-npm.yml)
+skips automatic publication unless the Actions repository variable `NPM_PUBLISH_ENABLED`
+is set to `true`. A manual run always attempts a real public publish.
+
+Before enabling it, authorize [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)
+for `wind127/sparemouse` and `publish-npm.yml` with direct publishing allowed.
+For an initial publish without a trusted publisher, the workflow also accepts an
+authorized granular npm token through the `NPM_TOKEN` Actions secret.
+
 ## Pull requests
 
 Explain the affected user task, the observed behavior before and after, and the checks you ran. For UI changes include a capture using the demo data. For changes to handoff or network policy include a negative test. Do not include tokens or real browsing data.

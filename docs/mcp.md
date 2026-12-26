@@ -14,10 +14,10 @@ With no `--allow` flag, the browser opens the built-in Kitpick demo at `https://
 
 Use Node.js 22.13 or newer and a Chromium browser supported by [SpareMouse](../README.md). From a source checkout, run `npm ci` before configuring your client. Run `npm run browser:install` if the machine needs Playwright Chromium.
 
-The launch command for the v0.4.0 release is
+The launch command for the v0.4.1 release is
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz mcp --allow https://example.org
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1.tgz mcp --allow https://example.org
 ```
 
 The equivalent command from the repository root is
@@ -42,7 +42,7 @@ startup_timeout_sec = 60
 Alternatively, register the release with the [Codex MCP CLI](https://developers.openai.com/codex/mcp/).
 
 ```sh
-codex mcp add sparemouse -- npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz mcp --allow https://example.org
+codex mcp add sparemouse -- npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1.tgz mcp --allow https://example.org
 ```
 
 Run `codex mcp list` to check the registration. Start a new session and ask Codex to use `browser_status` to verify the connection.
@@ -76,8 +76,8 @@ In your own terminal, run one of the following commands to find the running work
 # Source checkout
 node bin/sparemouse.js watch
 
-# v0.4.0 release
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz watch
+# v0.4.1 release
+npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1.tgz watch
 ```
 
 Open the matching viewer URL yourself. **Anyone with access to that local URL can control the workspace.** Keep it out of chat, screenshots and logs. Never ask the agent to run `watch`.
@@ -98,7 +98,7 @@ Run the board as the same local user in the same environment as your clients. Us
 node bin/sparemouse.js board --open
 ```
 
-From the release, use `npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz board --open`. In the Windows portable folder, use `.\runtime\node.exe .\bin\sparemouse.js board --open`. [Board setup prompt](prompts.md#board)
+From the release, use `npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1.tgz board --open`. In the Windows portable folder, use `.\runtime\node.exe .\bin\sparemouse.js board --open`. [Board setup prompt](prompts.md#board)
 
 The board polls for previews while visible. Choose **Open** to pause, take control or leave a handback note. The board hides the preview while a viewer has control. Closing the board leaves your MCP processes running. To use your own browser, omit `--open` and follow the terminal link. Anyone with access to that link can open the full viewers, so keep it private.
 

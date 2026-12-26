@@ -4,7 +4,7 @@ import { t, language, activity } from './language.js';
 const $ = id => document.getElementById(id);
 const draft = $('draft');
 const keyboard = $('keyboard');
-const launch = 'npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.tgz';
+const launch = 'npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1.tgz';
 $('config').textContent = 'codex mcp add sparemouse -- ' + launch + ' mcp --name Review';
 $('watch').textContent = launch + ' board --open';
 if (window.spareMouseViewer) {

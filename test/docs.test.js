@@ -12,6 +12,13 @@ function headings(path) {
 }
 
 const homepages = ['README.md', 'README.zh-CN.md'];
+// The recordings are hosted on the release that produced them, independently of new builds.
+const demoVersion = '0.4.0';
+const downloads = 'https://github.com/wind127/sparemouse/releases/download/';
+const demoVideos = ['', '-zh-CN', '-team', '-team-zh-CN'].map(suffix =>
+  'v' + demoVersion + '/sparemouse-' + demoVersion + suffix + '.mp4');
+const builds = ['SHA256SUMS', 'sparemouse-' + pkg.version + '.tgz',
+  'sparemouse-' + pkg.version + '-windows-x64.zip'].map(name => 'v' + pkg.version + '/' + name);
 
 test('the optional Windows runtime ships source and pinned dependencies only', () => {
   for (const file of ['windows/*.js', 'windows/package.json', 'windows/npm-shrinkwrap.json',
@@ -55,7 +62,6 @@ test('portable guides include their evidence and link back to the matching sourc
 test('both homepages and local guides link to existing files, sections and versioned builds', () => {
   const guides = [...homepages, 'INSTALL.md', 'SECURITY.md', 'CONTRIBUTING.md',
     ...readdirSync('docs').filter(name => name.endsWith('.md')).map(name => join('docs', name))];
-  const base = 'https://github.com/wind127/sparemouse/releases/download/';
   for (const path of guides) {
     const text = readFileSync(path, 'utf8');
     for (const [, target] of text.matchAll(/(?:\]\(|<img src=")([^)"\s]+)[)"]/g)) {
@@ -66,11 +72,10 @@ test('both homepages and local guides link to existing files, sections and versi
       if (section) assert.ok(headings(to).includes(section), path + ' links to a missing section ' + target);
     }
     for (const [, asset] of text.matchAll(/\/sparemouse\/releases\/download\/([^\s`)"]+)/g)) {
-      assert.ok(asset === 'v' + pkg.version + '/SHA256SUMS' ||
-        asset.startsWith('v' + pkg.version + '/sparemouse-' + pkg.version), path + ' mentions ' + asset);
+      assert.ok(builds.includes(asset) || demoVideos.includes(asset), path + ' mentions ' + asset);
     }
     if (path.startsWith('README')) {
-      assert.ok(text.includes(base + 'v' + pkg.version + '/sparemouse-' + pkg.version + '-windows-x64.zip'));
+      assert.ok(text.includes(downloads + 'v' + pkg.version + '/sparemouse-' + pkg.version + '-windows-x64.zip'));
       assert.ok(text.includes('Start Team.cmd'));
     }
   }
@@ -94,16 +99,15 @@ test('each setup mode has two short copyable prompts and the homepages use the m
   const demo = readFileSync('web/index.html', 'utf8');
   for (const prompt of prompts.Codex) assert.ok(demo.includes(prompt), prompt);
   for (const file of ['web/app.js', 'web/team.js']) {
-    assert.ok(readFileSync(file, 'utf8').includes('sparemouse-' + pkg.version + '.tgz'), file);
+    assert.ok(readFileSync(file, 'utf8').includes(downloads + 'v' + pkg.version + '/sparemouse-' + pkg.version + '.tgz'), file);
   }
   for (const [i, path] of homepages.entries()) {
     const page = readFileSync(path, 'utf8');
     assert.equal(page.match(/```text\r?\n([^\r\n]+)/)?.[1], prompts.Demo[i]);
     assert.ok(page.includes(prompts.Codex[i]));
-    const video = 'sparemouse-' + pkg.version + (i ? '-zh-CN' : '') + '.mp4';
     const gif = 'docs/assets/hero' + (i ? '.zh-CN' : '') + '.gif';
-    assert.ok(page.split('```')[0].includes(gif + ')](https://github.com/wind127/sparemouse/releases/download/v' +
-      pkg.version + '/' + video + ')'));
+    assert.ok(page.split('```')[0].includes(gif + ')](' + downloads + demoVideos[i] + ')'));
+    assert.ok(page.includes('](' + downloads + demoVideos[i + 2] + ')'));
     assert.match(readFileSync(gif).subarray(0, 6).toString(), /^GIF8[79]a$/);
     assert.ok(page.includes('sparemouse-' + pkg.version + '.tgz --open'));
   }
