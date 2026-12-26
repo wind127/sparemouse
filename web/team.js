@@ -413,7 +413,7 @@ for (const dialog of document.querySelectorAll('dialog')) dialog.onclose = () =>
   notice();
 };
 
-$('command').textContent = 'npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1.tgz mcp --worker --name Scout';
+$('command').textContent = 'npx -y sparemouse@0.4.2 mcp --worker --name Scout';
 language(render);
 updateButtons();
 if (/^[a-f0-9]{64}$/.test(token || '')) {

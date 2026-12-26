@@ -6,7 +6,7 @@
 
 **[一句话部署](#一句话部署)**　·　[下载 Windows 版](https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1-windows-x64.zip)　·　[接入你的 AI](#接入你的-ai)　·　[English](README.md)　·　**简体中文**
 
-![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) ![stack](https://img.shields.io/badge/stack-Node.js%2022%2B%20%7C%20MCP-3265bc?style=flat-square) [![release](https://img.shields.io/badge/release-v0.4.1-2b7a4b?style=flat-square)](https://github.com/wind127/sparemouse/releases/tag/v0.4.1) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![Linux desktop](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml/badge.svg)](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml)
+![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) ![stack](https://img.shields.io/badge/stack-Node.js%2022%2B%20%7C%20MCP-3265bc?style=flat-square) [![Windows ZIP 0.4.1](https://img.shields.io/badge/Windows%20ZIP-v0.4.1-2b7a4b?style=flat-square)](https://github.com/wind127/sparemouse/releases/tag/v0.4.1) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![Linux desktop](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml/badge.svg)](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml)
 
 [![绿色光标在左侧编辑器里写代码，橙色光标在独立浏览器里填表，最终导出三行 CSV。](docs/assets/hero.zh-CN.gif)](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-zh-CN.mp4)
 
@@ -20,10 +20,10 @@
 按此指南安装并打开演示 https://github.com/wind127/sparemouse/blob/main/INSTALL.md
 ```
 
-**自己装也很快。** Windows 11 x64 用户解压[便携包](https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1-windows-x64.zip)，双击 **Start SpareMouse.cmd**，包里已带 Node。Windows、macOS 或 Linux 已有 Node.js 22.13 及以上版本时，也可以直接运行一条命令。
+**自己装也很快。** Windows 11 x64 用户解压 [0.4.1 便携包](https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1-windows-x64.zip)，双击 **Start SpareMouse.cmd**，包里已带 Node。Windows、macOS 或 Linux 已有 Node.js 22.13 及以上版本时，也可以用下面的命令从 npm 运行 SpareMouse 0.4.2。
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1.tgz --open
+npx -y sparemouse@0.4.2 --open
 ```
 
 电脑上需要有 Edge、Chrome 或完整版 Playwright Chromium。点 **开始演示**，在左侧打一行字。趁右侧填表时，点 **接管**，改一条备注，再点 **交还**。关闭主窗口前下载 CSV，核对三行数据和你的修改。**演示不用登录，不需要 API Key 或 Docker。**
@@ -70,13 +70,13 @@ npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse
 已有 Node.js 22.13 及以上版本时，运行下面的命令，给 Codex 注册一个只允许访问离线示例的浏览器。
 
 ```sh
-codex mcp add sparemouse -- npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1.tgz mcp --name Review
+codex mcp add sparemouse -- npx -y sparemouse@0.4.2 mcp --name Review
 ```
 
 客户端启动服务后，在另一个终端打开工作区总览。
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1.tgz board --open
+npx -y sparemouse@0.4.2 board --open
 ```
 
 要测试自己的应用，在服务端命令后加上可信的精确来源，例如 `--allow http://localhost:3000`。一旦指定来源，离线示例就不再默认开放。[接入与权限说明](docs/mcp.md) · [Claude Desktop 配置](docs/mcp.md#claude-desktop)

@@ -24,7 +24,8 @@ export const evidence = [
 ];
 
 export function renderGuide(markdown, pkg) {
-  const source = 'https://github.com/' + pkg.repository.slice('github:'.length) + '/blob/v' + pkg.version + '/';
+  const repo = pkg.repository.url.replace(/^git\+/, '').replace(/\.git$/, '');
+  const source = repo + '/blob/v' + pkg.version + '/';
   return markdown.replace(/\]\(\.\.\/(?=(?:scripts|test|\.github)\/)/g, '](' + source);
 }
 

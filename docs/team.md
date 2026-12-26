@@ -10,10 +10,10 @@ Paste this into a local coding assistant for [guided setup](../INSTALL.md).
 Open the team queue via https://github.com/wind127/sparemouse/blob/main/INSTALL.md
 ```
 
-To start it yourself, extract the [Windows ZIP](windows.md) and double-click **Start Team.cmd**. With Node 22.13 or newer, run the following.
+To start it yourself, extract the [Windows ZIP 0.4.1](windows.md) and double-click **Start Team.cmd**. With Node 22.13 or newer, run the following.
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1.tgz team --open
+npx -y sparemouse@0.4.2 team --open
 ```
 
 Select **Try parallel demo** in the window that opens. Two separate Chromium processes open a local catalog. One compares design tools, the other compares developer tools. Try pausing one card. The other can finish independently. Open the paused browser, take over, edit a note and hand it back. The combined shortlist waits for both tasks and sorts all five rows by price. The unedited sample costs $45 per month.
@@ -41,7 +41,7 @@ If another tab changes the list before you download, the queue asks you to revie
 ### Example server command
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1.tgz mcp --worker --name Scout
+npx -y sparemouse@0.4.2 mcp --worker --name Scout
 ```
 
 For a Windows portable installation, configure the client executable as the absolute path to `runtime\node.exe` and the first argument as the absolute path to `bin\sparemouse.js`. Add `mcp`, `--worker`, `--name` and `Scout` as separate arguments. See [MCP setup](mcp.md) for client examples.

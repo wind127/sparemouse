@@ -6,7 +6,7 @@ Keep coding while your AI tests a form. SpareMouse gives the agent its own brows
 
 **[Install with one prompt](#install-with-one-prompt)**　·　[Windows x64](https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1-windows-x64.zip)　·　[Connect your AI](#connect-your-ai)　·　**English**　·　[简体中文](README.zh-CN.md)
 
-![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) ![stack](https://img.shields.io/badge/stack-Node.js%2022%2B%20%7C%20MCP-3265bc?style=flat-square) [![release](https://img.shields.io/badge/release-v0.4.1-2b7a4b?style=flat-square)](https://github.com/wind127/sparemouse/releases/tag/v0.4.1) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![Linux desktop](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml/badge.svg)](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml)
+![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) ![stack](https://img.shields.io/badge/stack-Node.js%2022%2B%20%7C%20MCP-3265bc?style=flat-square) [![Windows ZIP 0.4.1](https://img.shields.io/badge/Windows%20ZIP-v0.4.1-2b7a4b?style=flat-square)](https://github.com/wind127/sparemouse/releases/tag/v0.4.1) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![Linux desktop](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml/badge.svg)](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml)
 
 [![Two cursors at work. Code appears on the left as a separate browser on the right enters three notes and prepares a CSV.](docs/assets/hero.gif)](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.mp4)
 
@@ -20,10 +20,10 @@ Copy this line into a local coding assistant that can run commands. [Read the in
 Install and open the demo via https://github.com/wind127/sparemouse/blob/main/INSTALL.md
 ```
 
-**Do it yourself** · On Windows 11 x64, extract the [portable ZIP](https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1-windows-x64.zip) and double-click **Start SpareMouse.cmd**. Node is included. With Node.js 22.13+ on Windows, macOS or Linux, run one command.
+**Do it yourself** · On Windows 11 x64, extract the [0.4.1 portable ZIP](https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1-windows-x64.zip) and double-click **Start SpareMouse.cmd**. Node is included. With Node.js 22.13+ on Windows, macOS or Linux, run SpareMouse 0.4.2 from npm.
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1.tgz --open
+npx -y sparemouse@0.4.2 --open
 ```
 
 Use a desktop with Edge, Chrome or full Playwright Chromium. Click **Start demo** and type something on the left. While the other cursor fills the table, try **Take over** → edit a note → **Hand back**. Download the three-row CSV before closing the window. **No API key, account or Docker needed for the demo.**
@@ -70,13 +70,13 @@ Start a new Codex session. Try this task.
 With Node.js 22.13+, register the offline browser once.
 
 ```sh
-codex mcp add sparemouse -- npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1.tgz mcp --name Review
+codex mcp add sparemouse -- npx -y sparemouse@0.4.2 mcp --name Review
 ```
 
 After the client starts the server, open the workspace board in another terminal.
 
 ```sh
-npx -y https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1.tgz board --open
+npx -y sparemouse@0.4.2 board --open
 ```
 
 For your own app, add an exact trusted origin such as `--allow http://localhost:3000` to the server command. The first explicit origin replaces the offline catalog. [More clients and permissions](docs/mcp.md) · [Claude Desktop configuration](docs/mcp.md#claude-desktop)

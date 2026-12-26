@@ -1,6 +1,6 @@
 {
   "name": "sparemouse",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Give each AI agent a browser or Linux desktop. Queue parallel tasks, keep typing, watch live and take over.",
   "type": "module",
   "bin": {
@@ -8,7 +8,10 @@
   },
   "license": "MIT",
   "author": "wind127",
-  "repository": "github:wind127/sparemouse",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wind127/sparemouse.git"
+  },
   "homepage": "https://github.com/wind127/sparemouse#readme",
   "bugs": "https://github.com/wind127/sparemouse/issues",
   "keywords": [

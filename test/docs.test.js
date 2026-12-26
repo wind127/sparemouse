@@ -17,8 +17,11 @@ const demoVersion = '0.4.0';
 const downloads = 'https://github.com/wind127/sparemouse/releases/download/';
 const demoVideos = ['', '-zh-CN', '-team', '-team-zh-CN'].map(suffix =>
   'v' + demoVersion + '/sparemouse-' + demoVersion + suffix + '.mp4');
-const builds = ['SHA256SUMS', 'sparemouse-' + pkg.version + '.tgz',
-  'sparemouse-' + pkg.version + '-windows-x64.zip'].map(name => 'v' + pkg.version + '/' + name);
+// The portable ZIP and npm package can ship independently.
+const windowsVersion = '0.4.1';
+const zip = 'v' + windowsVersion + '/sparemouse-' + windowsVersion + '-windows-x64.zip';
+const builds = [zip, 'v' + windowsVersion + '/SHA256SUMS'];
+const npmPackage = pkg.name + '@' + pkg.version;
 
 test('the optional Windows runtime ships source and pinned dependencies only', () => {
   for (const file of ['windows/*.js', 'windows/package.json', 'windows/npm-shrinkwrap.json',
@@ -74,8 +77,11 @@ test('both homepages and local guides link to existing files, sections and versi
     for (const [, asset] of text.matchAll(/\/sparemouse\/releases\/download\/([^\s`)"]+)/g)) {
       assert.ok(builds.includes(asset) || demoVideos.includes(asset), path + ' mentions ' + asset);
     }
+    for (const [spec] of text.matchAll(/\bsparemouse@[\w.-]+/g)) {
+      assert.equal(spec, npmPackage, path + ' mentions ' + spec);
+    }
     if (path.startsWith('README')) {
-      assert.ok(text.includes(downloads + 'v' + pkg.version + '/sparemouse-' + pkg.version + '-windows-x64.zip'));
+      assert.ok(text.includes(downloads + zip));
       assert.ok(text.includes('Start Team.cmd'));
     }
   }
@@ -99,7 +105,7 @@ test('each setup mode has two short copyable prompts and the homepages use the m
   const demo = readFileSync('web/index.html', 'utf8');
   for (const prompt of prompts.Codex) assert.ok(demo.includes(prompt), prompt);
   for (const file of ['web/app.js', 'web/team.js']) {
-    assert.ok(readFileSync(file, 'utf8').includes(downloads + 'v' + pkg.version + '/sparemouse-' + pkg.version + '.tgz'), file);
+    assert.ok(readFileSync(file, 'utf8').includes('npx -y ' + npmPackage), file);
   }
   for (const [i, path] of homepages.entries()) {
     const page = readFileSync(path, 'utf8');
@@ -109,6 +115,6 @@ test('each setup mode has two short copyable prompts and the homepages use the m
     assert.ok(page.split('```')[0].includes(gif + ')](' + downloads + demoVideos[i] + ')'));
     assert.ok(page.includes('](' + downloads + demoVideos[i + 2] + ')'));
     assert.match(readFileSync(gif).subarray(0, 6).toString(), /^GIF8[79]a$/);
-    assert.ok(page.includes('sparemouse-' + pkg.version + '.tgz --open'));
+    assert.ok(page.includes('npx -y ' + npmPackage + ' --open'));
   }
 });
