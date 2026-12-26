@@ -8,6 +8,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { running } from '../src/discovery.js';
+import { displaysNumber } from './windows-calculator.js';
 
 const [kind, id, start] = process.argv.slice(2);
 if (process.platform !== 'win32' || process.env.GITHUB_ACTIONS !== 'true' ||
@@ -49,9 +50,27 @@ async function waitForObserver(expected) {
   } finally { process.stdin.pause(); }
 }
 
+async function checkDisplay(snapshot, n) {
+  // The packaged app can update the accessible display after the click returns.
+  // Only re-read. The next key must use refs from the latest observation.
+  for (const ms of [120, 240, 480, 960]) {
+    if (displaysNumber(snapshot, n)) return snapshot;
+    await delay(ms);
+    snapshot = await call('inspect');
+  }
+  if (!displaysNumber(snapshot, n)) {
+    const rows = snapshot.controls.filter(row => row.automationId === 'CalculatorResults');
+    console.log('Display diagnostics', {
+      resultFields: rows.length, truncated: snapshot.truncated,
+      zero: displaysNumber(snapshot, 0), repeated: displaysNumber(snapshot, 77),
+      resultDigits: rows.map(row => (row.label || row.value || '').replace(/[^0-9]/g, '').slice(0, 3)),
+    });
+    assert.fail('Could not verify Calculator display ' + n);
+  }
+  return snapshot;
+}
+
 async function calculator(snapshot) {
-  const number = (snap, n) => snap.controls.some(row =>
-    [row.value, row.label].some(s => s && new RegExp('^(?:Display is )?' + n + '[.,]?$').test(s.trim())) && !row.ref);
   // Try the classic control ID or the packaged Calculator's UIA ID.
   const keys = [
     ['7', /^(7|Seven)$/i, '137', 'num7Button'], ['+', /^(\+|Add|Plus)$/i, '93', 'plusButton'],
@@ -64,15 +83,9 @@ async function calculator(snapshot) {
     console.log('Calculator key', key);
     snapshot = await step(snapshot, button.ref, 'click');
     await delay(120);
-    if (key === '7') {
-      // Check the first digit without replaying the click. The independent
-      // observer reports even a transient classic Calculator activation.
-      if (!number(snapshot, 7)) snapshot = await call('inspect');
-      assert.ok(number(snapshot, 7), 'First input must have landed exactly once');
-    }
+    if (key === '7') snapshot = await checkDisplay(snapshot, 7);
   }
-  const fresh = await call('inspect');
-  assert.ok(number(fresh, 15), 'Expected 7 + 8 = 15');
+  await checkDisplay(await call('inspect'), 15);
   console.log('Calculator confirmed 7 + 8 = 15 in a fresh observation');
 }
 
