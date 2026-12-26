@@ -12,7 +12,9 @@ permissions:
 jobs:
   publish:
     # GitHub downloads are independent. Opt in after npm credentials are ready.
-    if: github.event_name == 'workflow_dispatch' || vars.NPM_PUBLISH_ENABLED == 'true'
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'release' && !github.event.release.prerelease && vars.NPM_PUBLISH_ENABLED == 'true')
     runs-on: ubuntu-24.04
     steps:
       - name: Check out source
@@ -23,15 +25,15 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
+      - name: Match the release tag to the npm package
+        if: github.event_name == 'release'
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
       - name: Install and verify package
         run: |
           npm ci --ignore-scripts
           npm run doctor
           node --test test/docs.test.js
           npm pack --dry-run
-      - name: Publish to npm
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --provenance --access public
+      - name: Publish to npm with GitHub OIDC
+        run: npm publish --ignore-scripts --provenance --access public --registry=https://registry.npmjs.org/

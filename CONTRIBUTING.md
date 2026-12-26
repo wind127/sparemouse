@@ -68,13 +68,13 @@ The [Windows release builder](docs/windows.md#build-from-source) creates a separ
 ## Optional npm publishing
 
 GitHub Releases host the downloads. The [npm workflow](https://github.com/wind127/sparemouse/actions/workflows/publish-npm.yml)
-skips automatic publication unless the Actions repository variable `NPM_PUBLISH_ENABLED`
-is set to `true`. A manual run always attempts a real public publish.
+publishes stable releases when the Actions repository variable `NPM_PUBLISH_ENABLED`
+is set to `true`. The release tag must match `v` followed by the version in
+`package.json`. A manual run on `main` attempts a real public publish.
 
 Before enabling it, authorize [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)
 for `wind127/sparemouse` and `publish-npm.yml` with direct publishing allowed.
-For an initial publish without a trusted publisher, the workflow also accepts an
-authorized granular npm token through the `NPM_TOKEN` Actions secret.
+The workflow uses GitHub OIDC and needs no stored npm token.
 
 ## Pull requests
 
