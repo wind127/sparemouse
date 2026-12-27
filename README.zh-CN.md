@@ -1,16 +1,10 @@
 # <img src="web/mark.svg" width="38" alt=""> SpareMouse
 
-**一台电脑，两个光标。你写代码，AI 同时测表单。**
-
-SpareMouse 给每个 AI 一个独立浏览器。你在编辑器里继续打字，随时能从私有看板查看进度。发现有一项填错了？接管那一页，改完再交还。AI 必须重新读取你改过的页面，才能继续操作。其他工作区照常运行。
-
-[0.4.0 版在同一台电脑上跑了 10 轮浏览器测试](docs/evaluation.md#browser-measurements)。编辑器收齐 **2,778 个模拟输入字符，失焦 0 次**，任务浏览器同时完成 30 行表格。每次交还后，测试都尝试执行一条接管前的旧指令，10 次全部被拦截。
-
-**[Windows Direct](docs/windows-native.md#中文指南)**　只共享一个窗口，输入和截图分别授权。SpareMouse 直接调用 Cua Driver 在后台操作。点击效果不明时先回读核对，不自动补点。应用仍可能自行获取焦点。需从源码使用。
-
 **[一句话部署](#一句话部署)**　·　[下载 Windows 版](https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1-windows-x64.zip)　·　[接入你的 AI](#接入你的-ai)　·　[English](README.md)　·　**简体中文**
 
-![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) ![stack](https://img.shields.io/badge/stack-Node.js%2022%2B%20%7C%20MCP-3265bc?style=flat-square) [![Windows ZIP 0.4.1](https://img.shields.io/badge/Windows%20ZIP-v0.4.1-2b7a4b?style=flat-square)](https://github.com/wind127/sparemouse/releases/tag/v0.4.1) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![Linux desktop](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml/badge.svg)](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml)
+**一台电脑，两个光标。你写代码，AI 同时测表单。**
+
+给 AI 一个单独的浏览器，自己继续写代码。发现填错了，就接管那一页，改一处再交还。AI 得先看过你改的页面，才能继续操作。
 
 [![绿色光标在左侧编辑器里写代码，橙色光标在独立浏览器里填表，最终导出三行 CSV。](docs/assets/hero.zh-CN.gif)](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-zh-CN.mp4)
 
@@ -33,6 +27,10 @@ npx -y sparemouse@0.4.2 --open
 电脑上需要有 Edge、Chrome 或完整版 Playwright Chromium。点 **开始演示**，在左侧打一行字。趁右侧填表时，点 **接管**，改一条备注，再点 **交还**。关闭主窗口前下载 CSV，核对三行数据和你的修改。**演示不用登录，不需要 API Key 或 Docker。**
 
 [其他场景的部署提示词](docs/prompts.md) · [中文上手指南](docs/quickstart.zh-CN.md) · [启动故障排查](docs/launch.md#troubleshooting)
+
+**[Windows Direct](docs/windows-native.md#中文指南)**　只共享一个窗口，输入和截图分别授权。SpareMouse 直接调用 Cua Driver 在后台操作。点击效果不明时先回读核对，不自动补点。应用仍可能自行获取焦点。需从源码使用。
+
+![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) ![stack](https://img.shields.io/badge/stack-Node.js%2022%2B%20%7C%20MCP-3265bc?style=flat-square) [![Windows ZIP 0.4.1](https://img.shields.io/badge/Windows%20ZIP-v0.4.1-2b7a4b?style=flat-square)](https://github.com/wind127/sparemouse/releases/tag/v0.4.1) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![Linux desktop](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml/badge.svg)](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml)
 
 ## 谁最适合用
 
@@ -96,6 +94,8 @@ npx -y sparemouse@0.4.2 board --open
 *内置脚本实机加速录屏。[看视频](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-team-zh-CN.mp4) · [设置同时运行 1 到 4 个任务](docs/team.md)*
 
 ## 打字真的不会中断吗？
+
+[0.4.0 版在同一台电脑上跑了 10 轮浏览器测试](docs/evaluation.md#browser-measurements)。编辑器收齐 **2,778 个模拟输入字符，失焦 0 次**，任务浏览器同时完成 30 行表格。每次交还后，测试都尝试执行一条接管前的旧指令，10 次全部被拦截。
 
 [0.4.0 的浏览器测试](docs/evaluation.md#browser-measurements)在同一台 Windows 电脑上同时检查人的输入和 AI 的工作进度。以下结果限于独立浏览器，不能据此判断本机 Windows 应用是否会抢焦点。
 

@@ -1,16 +1,10 @@
 # <img src="web/mark.svg" width="38" alt=""> SpareMouse
 
-**One computer. Two cursors. Keep coding while your AI tests the form.**
-
-SpareMouse gives each agent its own browser. Watch the form fill in on a private board. Spot a mistake? Take over that page, fix one field and hand it back. The agent has to inspect the updated page before it can act again. Other workspaces can keep running.
-
-In [10 browser trials with version 0.4.0 on one PC](docs/evaluation.md#browser-measurements), the editor received **2,778 simulated characters without losing focus** while the task browser completed 30 rows. After each handback, the test tried to replay an action from before takeover. SpareMouse blocked all 10 attempts.
-
-**[Windows Direct](docs/windows-native.md)** · Share one window, with separate permissions for input and images. SpareMouse calls Cua Driver directly and never repeats an unconfirmed click automatically. Check the result first. Apps can still take focus. Available from source.
-
 **[Install with one prompt](#install-with-one-prompt)**　·　[Windows x64](https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1-windows-x64.zip)　·　[Connect your AI](#connect-your-ai)　·　**English**　·　[简体中文](README.zh-CN.md)
 
-![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) ![stack](https://img.shields.io/badge/stack-Node.js%2022%2B%20%7C%20MCP-3265bc?style=flat-square) [![Windows ZIP 0.4.1](https://img.shields.io/badge/Windows%20ZIP-v0.4.1-2b7a4b?style=flat-square)](https://github.com/wind127/sparemouse/releases/tag/v0.4.1) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![Linux desktop](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml/badge.svg)](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml)
+**One computer. Two cursors. Keep coding while your AI tests the form.**
+
+Give the agent a separate browser. Keep typing in your editor, take over one tab to correct a field, then hand it back. The agent has to read the updated page before it acts again.
 
 [![Two cursors at work. Code appears on the left as a separate browser on the right enters three notes and prepares a CSV.](docs/assets/hero.gif)](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.mp4)
 
@@ -33,6 +27,10 @@ npx -y sparemouse@0.4.2 --open
 Use a desktop with Edge, Chrome or full Playwright Chromium. Click **Start demo** and type something on the left. While the other cursor fills the table, try **Take over** → edit a note → **Hand back**. Download the three-row CSV before closing the window. **No API key, account or Docker needed for the demo.**
 
 [More setup prompts](docs/prompts.md) · [Windows help](docs/windows.md) · [Browser or display missing?](docs/launch.md#troubleshooting)
+
+**[Windows Direct](docs/windows-native.md)** · Share one window, with separate permissions for input and images. SpareMouse calls Cua Driver directly and never repeats an unconfirmed click automatically. Check the result first. Apps can still take focus. Available from source.
+
+![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) ![stack](https://img.shields.io/badge/stack-Node.js%2022%2B%20%7C%20MCP-3265bc?style=flat-square) [![Windows ZIP 0.4.1](https://img.shields.io/badge/Windows%20ZIP-v0.4.1-2b7a4b?style=flat-square)](https://github.com/wind127/sparemouse/releases/tag/v0.4.1) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![Linux desktop](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml/badge.svg)](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml)
 
 ## Who is it for?
 
@@ -96,6 +94,8 @@ Double-click **Start Team.cmd** or use [the team setup prompt](docs/prompts.md#t
 *Accelerated scripted demo. [Watch the video](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0-team.mp4) · [Schedule 1–4 tasks at once](docs/team.md)*
 
 ## Does typing really keep working?
+
+In [10 browser trials with version 0.4.0 on one PC](docs/evaluation.md#browser-measurements), the editor received **2,778 simulated characters without losing focus** while the task browser completed 30 rows. After each handback, the test tried to replay an action from before takeover. SpareMouse blocked all 10 attempts.
 
 The [0.4.0 browser tests](docs/evaluation.md#browser-measurements) checked both sides of the handoff on one Windows PC. These measurements cover separate browsers. Native Windows apps can behave differently.
 
