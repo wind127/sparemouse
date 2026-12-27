@@ -7,10 +7,12 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   publish:
+    permissions:
+      contents: read
+      id-token: write # Authenticate to npm with OIDC.
     # GitHub downloads are independent. Opt in after npm credentials are ready.
     if: >-
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
