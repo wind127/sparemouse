@@ -18,19 +18,21 @@ Copy this line into a local coding assistant that can run commands. [Read the in
 Install and open the demo via https://github.com/wind127/sparemouse/blob/main/INSTALL.md
 ```
 
+**Before you start**, make sure you have Edge, Chrome or the full Playwright Chromium browser on your desktop. The demo needs no API key, account or Docker.
+
 **Do it yourself** · On Windows 11 x64, extract the [0.4.1 portable ZIP](https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1-windows-x64.zip) and double-click **Start SpareMouse.cmd**. Node is included. With Node.js 22.13+ on Windows, macOS or Linux, run SpareMouse 0.4.2 from npm.
 
 ```sh
 npx -y sparemouse@0.4.2 --open
 ```
 
-Use a desktop with Edge, Chrome or full Playwright Chromium. Click **Start demo** and type something on the left. While the other cursor fills the table, try **Take over** → edit a note → **Hand back**. Download the three-row CSV before closing the window. **No API key, account or Docker needed for the demo.**
+Click **Start demo** and type something on the left. While the other cursor fills the table, try **Take over** → edit a note → **Hand back**. Before closing the window, download the CSV and check that it contains three rows and your edit.
 
 [More setup prompts](docs/prompts.md) · [Windows help](docs/windows.md) · [Browser or display missing?](docs/launch.md#troubleshooting)
 
 **[Windows Direct](docs/windows-native.md)** · Share one window, with separate permissions for input and images. SpareMouse calls Cua Driver directly and never repeats an unconfirmed click automatically. Check the result first. Apps can still take focus. Available from source.
 
-![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) ![stack](https://img.shields.io/badge/stack-Node.js%2022%2B%20%7C%20MCP-3265bc?style=flat-square) [![Windows ZIP 0.4.1](https://img.shields.io/badge/Windows%20ZIP-v0.4.1-2b7a4b?style=flat-square)](https://github.com/wind127/sparemouse/releases/tag/v0.4.1) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![Linux desktop](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml/badge.svg)](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml)
+![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) ![Node.js 22.13+ and MCP](https://img.shields.io/badge/stack-Node.js%2022.13%2B%20%7C%20MCP-3265bc?style=flat-square) [![Windows ZIP 0.4.1](https://img.shields.io/badge/Windows%20ZIP-v0.4.1-2b7a4b?style=flat-square)](https://github.com/wind127/sparemouse/releases/tag/v0.4.1) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![Linux desktop](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml/badge.svg)](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml)
 
 ## Who is it for?
 

@@ -18,19 +18,21 @@
 按此指南安装并打开演示 https://github.com/wind127/sparemouse/blob/main/INSTALL.md
 ```
 
+**开始前**，请确认电脑上有 Edge、Chrome 或完整版 Playwright Chromium。演示无需登录、API 密钥或 Docker。
+
 **自己装也很快。** Windows 11 x64 用户解压 [0.4.1 便携包](https://github.com/wind127/sparemouse/releases/download/v0.4.1/sparemouse-0.4.1-windows-x64.zip)，双击 **Start SpareMouse.cmd**，包里已带 Node。Windows、macOS 或 Linux 已有 Node.js 22.13 及以上版本时，也可以用下面的命令从 npm 运行 SpareMouse 0.4.2。
 
 ```sh
 npx -y sparemouse@0.4.2 --open
 ```
 
-电脑上需要有 Edge、Chrome 或完整版 Playwright Chromium。点 **开始演示**，在左侧打一行字。趁右侧填表时，点 **接管**，改一条备注，再点 **交还**。关闭主窗口前下载 CSV，核对三行数据和你的修改。**演示不用登录，不需要 API Key 或 Docker。**
+点 **开始演示**，在左侧打一行字。趁右侧填表时，点 **接管**，改一条备注，再点 **交还**。关闭主窗口前下载 CSV，核对三行数据和你的修改。
 
 [其他场景的部署提示词](docs/prompts.md) · [中文上手指南](docs/quickstart.zh-CN.md) · [启动故障排查](docs/launch.md#troubleshooting)
 
 **[Windows Direct](docs/windows-native.md#中文指南)**　只共享一个窗口，输入和截图分别授权。SpareMouse 直接调用 Cua Driver 在后台操作。点击效果不明时先回读核对，不自动补点。应用仍可能自行获取焦点。需从源码使用。
 
-![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) ![stack](https://img.shields.io/badge/stack-Node.js%2022%2B%20%7C%20MCP-3265bc?style=flat-square) [![Windows ZIP 0.4.1](https://img.shields.io/badge/Windows%20ZIP-v0.4.1-2b7a4b?style=flat-square)](https://github.com/wind127/sparemouse/releases/tag/v0.4.1) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![Linux desktop](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml/badge.svg)](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml)
+![privacy](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square) ![Node.js 22.13+ 和 MCP](https://img.shields.io/badge/stack-Node.js%2022.13%2B%20%7C%20MCP-3265bc?style=flat-square) [![Windows ZIP 0.4.1](https://img.shields.io/badge/Windows%20ZIP-v0.4.1-2b7a4b?style=flat-square)](https://github.com/wind127/sparemouse/releases/tag/v0.4.1) [![license](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![Linux desktop](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml/badge.svg)](https://github.com/wind127/sparemouse/actions/workflows/desktop.yml)
 
 ## 谁最适合用
 
