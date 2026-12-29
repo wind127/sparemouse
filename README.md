@@ -4,7 +4,7 @@
 
 **One computer. Two cursors. Keep coding while your AI tests the form.**
 
-Give the agent a separate browser. Keep typing in your editor, take over one tab to correct a field, then hand it back. The agent has to read the updated page before it acts again.
+Run browser automation through MCP in a separate browser while you keep typing. If the agent fills in the wrong field, take over that tab, fix it and hand it back. The agent must read the updated page before continuing.
 
 [![Two cursors at work. Code appears on the left as a separate browser on the right enters three notes and prepares a CSV.](docs/assets/hero.gif)](https://github.com/wind127/sparemouse/releases/download/v0.4.0/sparemouse-0.4.0.mp4)
 
