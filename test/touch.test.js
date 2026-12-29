@@ -68,6 +68,17 @@ test('a swipe scrolls only the owned preview and cannot cross a handoff', { time
   assert.ok(inputs.length <= 2, 'moves behind the first scroll were coalesced');
   const scaled = Math.round(distance * 640 / rect.height);
   assert.ok(Math.abs(inputs.reduce((sum, action) => sum + action.deltaY, 0) - scaled) <= 1);
+  const previous = inputs.length;
+  await page.locator('#handback .dismiss').first().click();
+  await page.locator('#keyboard').evaluate(el => {
+    for (const options of [
+      { deltaY: 1, ctrlKey: true }, { deltaY: 0, deltaX: 50 },
+      { deltaY: -2, deltaMode: 1 }, { deltaY: 1, deltaMode: 2 }
+    ]) el.dispatchEvent(new WheelEvent('wheel', { ...options, cancelable: true }));
+  });
+  await page.locator('#resume').tap();
+  await page.waitForSelector('#handback[open]');
+  assert.deepEqual(inputs.slice(previous).map(action => action.deltaY), [-32, 640]);
   await page.locator('#return').tap();
   await page.waitForSelector('#pause-task:visible');
   assert.ok(Number((await session.inspect()).title) > 0, 'the remote page actually scrolled');

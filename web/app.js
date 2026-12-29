@@ -402,8 +402,13 @@ keyboard.onclick = event => {
   if (tapGeneration === inputGeneration) input({ type: 'point', ...position(event) });
 };
 keyboard.onwheel = event => {
+  // Leave pinch-to-zoom to the viewer. Remote scrolling uses CSS pixels.
+  if (event.ctrlKey) return;
   event.preventDefault();
-  input({ type: 'scroll', ...position(event), deltaY: scrollDelta(event.deltaY) });
+  const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 :
+    event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? 640 : 1;
+  const deltaY = scrollDelta(event.deltaY * unit);
+  if (deltaY) input({ type: 'scroll', ...position(event), deltaY });
 };
 const keys = new Set(['Enter', 'Tab', 'Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown']);
 keyboard.onkeydown = event => {
